@@ -12,6 +12,6 @@
   "167.114.211.86": "2026-12-15",
   "51.81.167.44": "2026-12-15"
  },
- "weather_error": "the forecast could not be fetched: the server answered 429",
- "weather_failures": 1
+ "weather_error": "",
+ "weather_failures": 0
 }
