@@ -234,7 +234,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(self.world.alerts, [])
 
     def test_council_outage_falls_back_and_counts(self):
-        self.world.run("2026-11-20T06:20")  # a good read first
+        self.world.run("2026-11-19T06:20", post="never")  # a good read the day before
         self.world.council_html = fetch.FetchError("the server answered 503")
         self.assertEqual(self.world.run("2026-11-20T14:45"), 0)
         self.assertEqual(len(self.world.sent), 1)
@@ -244,8 +244,38 @@ class RunTest(unittest.TestCase):
         self.assertIn("503", state.council_error)
 
         self.world.council_html = october_html()
-        self.world.run("2026-11-20T15:15")
+        self.world.run("2026-11-21T06:20")
         self.assertEqual(self.world.state().council_failures, 0)
+
+    def council_asks(self) -> int:
+        return sum(1 for url, _ in self.world.fetches if "open-meteo" not in url)
+
+    def test_the_council_page_is_asked_once_a_day(self):
+        for moment in ("06:17", "11:47", "14:47", "15:40", "17:47"):
+            self.world.run(f"2026-11-20T{moment}", post="never")
+        self.assertEqual(self.council_asks(), 1)
+        self.assertIn("Council page: not checked (already asked today, so it is asked again tomorrow)", self.world.said())
+        self.assertEqual(self.world.state().council_asked, date(2026, 11, 20))
+        self.world.run("2026-11-21T06:17", post="never")
+        self.assertEqual(self.council_asks(), 2)
+
+    def test_a_refusal_is_not_asked_again_the_same_day(self):
+        self.world.council_html = fetch.FetchError("the server answered 403")
+        for moment in ("06:17", "11:47", "14:47"):
+            self.world.run(f"2026-11-20T{moment}", post="never")
+        self.assertEqual(self.council_asks(), 1)
+        self.assertEqual(self.world.state().council_failures, 1)
+
+    def test_a_run_started_to_show_the_sources_asks_again(self):
+        self.world.run("2026-11-20T06:17", post="never")
+        self.world.run("2026-11-20T11:47", post="never", show_sources=True)
+        self.assertEqual(self.council_asks(), 2)
+
+    def test_the_council_page_can_be_left_alone(self):
+        self.world.run("2026-11-20T06:17", post="never", skip_council=True)
+        self.assertEqual(self.council_asks(), 0)
+        self.assertIn("Council page: not checked (asked not to)", self.world.said())
+        self.assertIsNone(self.world.state().council_asked)
 
     def test_council_outage_on_a_covered_day_uses_the_saved_copy(self):
         self.world.run("2026-10-27T06:20")
@@ -366,8 +396,8 @@ class RunTest(unittest.TestCase):
 
     def test_the_watchdog_hears_about_repeated_failures(self):
         self.world.council_html = fetch.FetchError("the server answered 403")
-        for moment in ("06:20", "11:50", "14:45", "15:15"):
-            self.world.run(f"2026-11-20T{moment}")
+        for day in ("2026-11-20", "2026-11-21"):
+            self.world.run(f"{day}T06:20")
         self.assertEqual([alert.title for alert in self.world.alerts], ["The council page cannot be read"])
 
     def test_weather_outage(self):

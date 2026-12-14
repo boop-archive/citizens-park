@@ -24,6 +24,9 @@ PREFIX = "[watchdog] "
 # Runs in a row a source must fail before an issue is opened. With about seven
 # runs a day this is a little over half a day, so one bad hour raises no alarm.
 FAILED_RUNS = 4
+# The council's page is asked only once a day, so each failure there is a whole
+# day. Two days in a row is enough to point it out.
+COUNCIL_FAILED_DAYS = 2
 # Days the council's page may lag behind before an issue points it out.
 LAG_DAYS = 7
 
@@ -48,11 +51,11 @@ def alerts(state: State, store: CouncilStore, today: date, config: Config) -> li
     """Everything that currently deserves the owner's attention."""
     found: list[Alert] = []
 
-    if state.council_failures >= FAILED_RUNS:
+    if state.council_failures >= COUNCIL_FAILED_DAYS:
         found.append(
             Alert(
                 "The council page cannot be read",
-                f"The last {state.council_failures} checks could not read the council's page.\n\n"
+                f"The council's page could not be read on the last {state.council_failures} days it was asked.\n\n"
                 f"- Problem: {_quoted(state.council_error)}\n"
                 f"- Page: {config.council_url}\n"
                 f"- Last good read: {long_date(store.last_read) if store.last_read else 'never'}\n\n"

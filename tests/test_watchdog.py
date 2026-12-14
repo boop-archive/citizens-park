@@ -25,11 +25,11 @@ class AlertsTest(unittest.TestCase):
         self.assertEqual(alerts(State(), self.store, TODAY, self.config), [])
 
     def test_one_bad_run_raises_no_alarm(self):
-        state = State(council_failures=3, council_error="timed out", weather_failures=3, weather_error="timed out")
+        state = State(council_failures=1, council_error="timed out", weather_failures=3, weather_error="timed out")
         self.assertEqual(alerts(state, self.store, TODAY, self.config), [])
 
     def test_council_page_failing(self):
-        state = State(council_failures=4, council_error="the server answered 403")
+        state = State(council_failures=2, council_error="the server answered 403")
         found = alerts(state, self.store, TODAY, self.config)
         self.assertEqual(titles(found), ["The council page cannot be read"])
         self.assertIn("the server answered 403", found[0].body)

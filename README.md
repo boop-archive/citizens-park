@@ -40,7 +40,7 @@ A post with no warning comes straight from the council's page. A post carries a 
 
 A scheduled job on GitHub (the **Daily check** workflow) runs about a dozen times a day, from early morning to the evening. Each run:
 
-1. reads the booking table on the [council's Citizens Park page](https://www.yarracity.vic.gov.au/things-to-do/parks-reserves-and-playgrounds/citizens-park)
+1. reads the booking table on the [council's Citizens Park page](https://www.yarracity.vic.gov.au/things-to-do/parks-reserves-and-playgrounds/citizens-park), on the first run of the day only (see below)
 2. gets the rain forecast from [Open-Meteo](https://open-meteo.com/)
 3. works out today and the next seven days
 4. rebuilds the web page, with a picture for each of the Telegram bot's alerts, and publishes it with GitHub Pages
@@ -48,6 +48,8 @@ A scheduled job on GitHub (the **Daily check** workflow) runs about a dozen time
 6. saves what it learned in the `data/` folder
 
 Nothing needs a server, a database or a paid plan. The code uses only Python's standard library.
+
+The council's page is asked at most once a day, on the first run of the day, whether it answers or not. Its bookings change rarely, so the later runs use the copy saved in `data/council.json`. This keeps the checker a light visitor to the council's website. A run started by hand with **show_sources** ticked asks again.
 
 The line at the top of the page, "Last checked", is the last time a run read the council's page successfully. If a run cannot read it, the line keeps the time of the last read that worked.
 
@@ -86,7 +88,7 @@ Go to **Actions**, choose **Daily check**, then press **Run workflow**. The `pos
 - `force`: post now, whatever the time. Use this to test the channel.
 - `never`: only rebuild the page
 
-Tick **show_sources** to print the council's raw table in the log. That helps when the booking times look wrong.
+Tick **show_sources** to print the council's raw table in the log. That helps when the booking times look wrong. Such a run asks the council's page even if it was already asked that day.
 
 ## When something goes wrong
 
@@ -94,7 +96,7 @@ The job watches itself. When there is a problem it opens an issue whose title st
 
 | Issue | What it means | What to do |
 | --- | --- | --- |
-| The council page cannot be read | Four checks in a row failed. | Open the council's page in a browser. If it looks normal, the layout of its table may have changed and the reader needs an update. |
+| The council page cannot be read | The daily read failed two days in a row. | Open the council's page in a browser. If it looks normal, the layout of its table may have changed and the reader needs an update. |
 | The council page is out of date | The page has not covered today for a week. | Nothing is broken. Posts use the usual pattern. Update `schedule.toml` if the pattern has changed. |
 | The rain forecast cannot be read | Four checks in a row got no forecast. | Usually it fixes itself. Posts use the last forecast that loaded for up to 12 hours, then go out without the rain line. |
 | The Telegram post is not going out | Telegram refused the post. | The issue says why. See the list below. |
