@@ -154,6 +154,10 @@ class State:
     last_weekly_post: date | None = None
     council_failures: int = 0  # runs in a row that could not read the council page
     council_error: str = ""
+    # The last day the council's page was asked, whatever it answered. The page is
+    # asked at most once a day (see cli.run), so that the checker stays a light
+    # visitor to the council's website.
+    council_asked: date | None = None
     weather_failures: int = 0
     weather_error: str = ""
     telegram_error: str = ""
@@ -185,6 +189,7 @@ class State:
             last_weekly_post=_date(raw.get("last_weekly_post")),
             council_failures=count("council_failures"),
             council_error=str(raw.get("council_error") or ""),
+            council_asked=_date(raw.get("council_asked")),
             weather_failures=count("weather_failures"),
             weather_error=str(raw.get("weather_error") or ""),
             telegram_error=str(raw.get("telegram_error") or ""),
@@ -205,6 +210,7 @@ class State:
                 "last_weekly_post": iso(self.last_weekly_post),
                 "council_failures": self.council_failures,
                 "council_error": self.council_error,
+                "council_asked": iso(self.council_asked),
                 "weather_failures": self.weather_failures,
                 "weather_error": self.weather_error,
                 "telegram_error": self.telegram_error,

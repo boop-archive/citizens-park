@@ -146,9 +146,16 @@ def run(options: argparse.Namespace, tools: Tools | None = None) -> int:
     # ---- 1. The council's page ----
     html: str | None = None
     council_problem = ""
+    # The council's page is asked at most once a day: its bookings change rarely,
+    # and asking it at every run made the checker a frequent visitor. A run that
+    # is started by hand to show the sources asks again, so a read can still be
+    # diagnosed on the day.
+    skip_council = getattr(options, "skip_council", False)
+    asked_today = state.council_asked == today and not options.show_sources
     if options.council_file:
         html = Path(options.council_file).read_text(encoding="utf-8", errors="replace")
-    elif not options.offline:
+    elif not options.offline and not skip_council and not asked_today:
+        state.council_asked = today
         try:
             html = tools.fetch(config.council_url, config.user_agent, accept="text/html,application/xhtml+xml")
         except fetch.FetchError as error:
@@ -178,8 +185,14 @@ def run(options: argparse.Namespace, tools: Tools | None = None) -> int:
 
     council_problem = _one_line(council_problem)
     if html is None and not council_problem:
-        say("Council page: not checked (offline)")
-        summary.append("- Council page: not checked")
+        if options.offline:
+            why = "offline"
+        elif skip_council:
+            why = "asked not to"
+        else:
+            why = "already asked today, so it is asked again tomorrow"
+        say(f"Council page: not checked ({why})")
+        summary.append(f"- Council page: not checked ({why})")
     elif council_problem:
         state.council_failures += 1
         state.council_error = council_problem
@@ -489,6 +502,9 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--assets", default="assets", help="folder with the icons and QR code (default: assets)")
     run_parser.add_argument("--now", help="pretend it is this local time, for example 2026-11-20T14:45")
     run_parser.add_argument("--offline", action="store_true", help="do not fetch anything from the web")
+    run_parser.add_argument(
+        "--skip-council", action="store_true", help="do not ask the council's page; use the bookings saved in the data folder"
+    )
     run_parser.add_argument("--council-file", help="read the council page from this HTML file instead of the web")
     run_parser.add_argument("--weather-file", help="read the forecast from this JSON file instead of the web")
     run_parser.add_argument("--show-sources", action="store_true", help="print the raw council tables and forecast, to diagnose a failed read")

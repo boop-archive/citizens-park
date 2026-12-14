@@ -65,10 +65,13 @@ jobs:
     steps:
       - name: Get the code
         uses: actions/checkout@v7
-      # Reads the real council page and forecast and builds the page in a
-      # scratch folder. It posts nothing and saves nothing.
+      # Reads the real forecast and builds the page in a scratch folder. It
+      # posts nothing and saves nothing. It leaves the council's page alone:
+      # the daily check asks it once a day, and a code change is no reason to
+      # ask it again. To see what the council's page says, start the daily
+      # check by hand with "show sources" ticked.
       - name: Read the live sources
-        run: python3 -m parkbot run --post never --show-sources --data "$RUNNER_TEMP/data" --site "$RUNNER_TEMP/site"
+        run: python3 -m parkbot run --post never --show-sources --skip-council --data "$RUNNER_TEMP/data" --site "$RUNNER_TEMP/site"
       # The run above takes the usual route to the weather service. This asks
       # each of the service's servers by its address, which is the detour a run
       # takes when the usual route gets no answer. Taking it here on purpose
@@ -78,8 +81,5 @@ jobs:
       - name: Show what was read
         if: ${{ !cancelled() }}
         run: |
-          echo "----- council.json (start) -----"
-          head -c 1500 "$RUNNER_TEMP/data/council.json" || true
-          echo
           echo "----- data.json (start) -----"
           head -c 1500 "$RUNNER_TEMP/site/data.json" || true
