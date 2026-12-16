@@ -1,15 +1,15 @@
 {
  "about": "Written by the daily job; do not edit.",
  "channel_farewell": "2026-11-21",
- "council_asked": "2026-12-16",
+ "council_asked": "2026-12-17",
  "council_error": "the page could not be fetched: the server answered 403",
- "council_failures": 70,
+ "council_failures": 71,
  "last_daily_post": "2026-11-21",
  "last_weekly_post": null,
  "telegram_error": "",
  "uncovered_since": null,
  "weather_addresses": {
-  "167.114.211.86": "2026-12-16",
+  "167.114.211.86": "2026-12-17",
   "51.81.167.44": "2026-12-16"
  },
  "weather_error": "",
