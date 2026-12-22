@@ -223,7 +223,7 @@ def _checking(config: Config) -> str:
             'makes in between may be missing. "Last checked" at the top is when that was last done.</p>'
         )
     return (
-        "      <p>This page reads the council's page several times a day, from early morning to the evening. "
+        "      <p>This page reads the council's page once a day. "
         '"Last checked" at the top is the last time that worked.</p>'
     )
 

@@ -73,6 +73,19 @@ def alerts(state: State, store: CouncilStore, today: date, config: Config) -> li
                 )
             )
     elif state.council_failures >= COUNCIL_FAILED_DAYS:
+        causes = (
+            "the council's site may be blocking the checker, or the table's "
+            "layout has changed and the reader in `parkbot/council.py` needs a small update."
+        )
+        if config.sydney_url:
+            causes = (
+                "it is one of these:\n\n"
+                "- The program in Sydney has stopped. Open https://supabase.com/dashboard and look at the `citizens-bark` "
+                "project. If it is paused, press **Resume project**.\n"
+                "- The council's site turns that program away too (the problem above then says it answered 403). "
+                "The times can be copied by hand instead: see the README.\n"
+                "- The table's layout has changed, and the reader in `parkbot/council.py` needs a small update."
+            )
         found.append(
             Alert(
                 "The council page cannot be read",
@@ -82,8 +95,7 @@ def alerts(state: State, store: CouncilStore, today: date, config: Config) -> li
                 f"- Last good read: {long_date(store.last_read) if store.last_read else 'never'}\n\n"
                 "The alerts keep going with the last good copy and the usual pattern, and they say so.\n\n"
                 "What to do: open the page in a browser. If it loads and still shows a table with the "
-                "weekdays across the top, the council's site may be blocking the checker, or the table's "
-                "layout has changed and the reader in `parkbot/council.py` needs a small update.\n\n"
+                f"weekdays across the top, {causes}\n\n"
                 "This issue closes by itself when the page can be read again.",
             )
         )

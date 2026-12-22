@@ -63,6 +63,10 @@ class Config:
     channel_retired: bool = False
     # The council's times are copied by hand into council-by-hand.toml, and the daily check does not ask the council's page.
     council_by_hand: bool = False
+    # The program in Sydney that reads the council's page for the daily check (see sydney.py), and the public
+    # key it asks for. While the address is empty the daily check asks the council's page itself.
+    sydney_url: str = ""
+    sydney_key: str = ""
 
     @property
     def zone(self) -> ZoneInfo:
@@ -132,6 +136,14 @@ def _how_read(value: object) -> bool:
     if words not in ("automatic", "by hand"):
         raise ConfigError(f'council.read should be "automatic" or "by hand", got {value!r}')
     return words == "by hand"
+
+
+def _public_key(value: object, what: str) -> str:
+    """A key that Supabase makes to be seen in public, or empty. Its secret keys are refused: this file is public."""
+    key = str(value).strip()
+    if key and not re.fullmatch(r"sb_publishable_[A-Za-z0-9_-]+", key):
+        raise ConfigError(f"{what} should be the project's publishable key, which starts with sb_publishable_. Never put a secret key here")
+    return key
 
 
 def _on_the_hour(value: object, what: str) -> int:
@@ -235,12 +247,16 @@ def load(path: str | Path = "config.toml") -> Config:
             bot_weekend=_on_the_hour(bot.get("weekend", "08:00"), "bot.weekend"),
             channel_retired=_yes_or_no(telegram.get("retired", False), "telegram.retired"),
             council_by_hand=_how_read(council.get("read", "automatic")),
+            sydney_url=_web_address(str(council.get("sydney_url", "")), "council.sydney_url"),
+            sydney_key=_public_key(council.get("sydney_key", ""), "council.sydney_key"),
         )
     except KeyError as error:
         raise ConfigError(f"{path} is missing the setting {error}") from error
     except (TypeError, ValueError) as error:
         raise ConfigError(f"{path}: {error}") from error
 
+    if config.sydney_url and not config.sydney_key:
+        raise ConfigError("council.sydney_url needs council.sydney_key: the program in Sydney answers only with its key")
     if not config.day_start < config.lights_off:
         raise ConfigError("park.day_start must be earlier than park.lights_off")
     if not config.day_start < config.day_end:

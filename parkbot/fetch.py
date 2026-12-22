@@ -17,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 # After a try by the usual route gets no answer, at most this many other addresses
 # are asked, and none of them is waited on for longer than this many seconds. A
@@ -172,6 +172,7 @@ def get(
     accept: str = "*/*",
     addresses: Sequence[str] = (),
     detour: Callable[[str, str], None] | None = None,
+    headers: Mapping[str, str] | None = None,
 ) -> str:
     """Return the text at ``url``. Raises :class:`FetchError` with a short reason.
 
@@ -180,8 +181,10 @@ def get(
     directly at those addresses, before the pause and the next try. If one of
     them answers, ``detour`` is called with its address and with what went wrong
     on the usual route.
+
+    ``headers`` go along with the usual ones, on the usual route.
     """
-    request = urllib.request.Request(url, headers=_headers(user_agent, accept))
+    request = urllib.request.Request(url, headers={**_headers(user_agent, accept), **(headers or {})})
     reason = "unknown problem"
     others: list[str] = []
     for attempt in range(1, tries + 1):

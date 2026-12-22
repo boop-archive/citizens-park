@@ -1,9 +1,8 @@
 # Booking times copied by hand from the council's Citizens Park page.
 #
-# Since Fri 11 Dec 2026 the council's website turns away requests from outside
-# Australia, where GitHub's computers are, so the daily check cannot read it.
-# While config.toml says read = "by hand", the daily check does not ask the
-# council's page, and the times come from this file instead.
+# This file is the fallback for when the council's page cannot be read. It is
+# used only while config.toml says read = "by hand". Then the daily check does
+# not ask for the council's page, and the times come from here instead.
 #
 # About once a month (the council shows one month at a time), open the
 # council's page, look at its table and add what it shows as a new [[copy]]

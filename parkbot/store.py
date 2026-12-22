@@ -152,7 +152,7 @@ class State:
 
     last_daily_post: date | None = None
     last_weekly_post: date | None = None
-    council_failures: int = 0  # runs in a row that could not read the council page
+    council_failures: int = 0  # days in a row on which the council page could not be read
     council_error: str = ""
     # The last day the council's page was asked, whatever it answered. The page is
     # asked at most once a day (see cli.run), so that the checker stays a light

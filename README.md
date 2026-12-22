@@ -40,22 +40,32 @@ A post with no warning comes straight from the council's page. A post carries a 
 
 A scheduled job on GitHub (the **Daily check** workflow) runs about a dozen times a day, from early morning to the evening. Each run:
 
-1. reads the booking table on the [council's Citizens Park page](https://www.yarracity.vic.gov.au/things-to-do/parks-reserves-and-playgrounds/citizens-park), on the first run of the day only (see below), or, while the times are [copied by hand](#booking-times-copied-by-hand), takes them from `council-by-hand.toml`
+1. takes the booking table from the [council's Citizens Park page](https://www.yarracity.vic.gov.au/things-to-do/parks-reserves-and-playgrounds/citizens-park), which a [small program in Sydney](#reading-the-councils-page-from-sydney) reads once a day
 2. gets the rain forecast from [Open-Meteo](https://open-meteo.com/)
 3. works out today and the next seven days
 4. rebuilds the web page, with a picture for each of the Telegram bot's alerts, and publishes it with GitHub Pages
 5. posts to Telegram, once a day: on the first run from half an hour before the alert's time (4 PM on weekdays, 8 AM on weekends)
 6. saves what it learned in the `data/` folder
 
-Nothing needs a server, a database or a paid plan. The code uses only Python's standard library.
+Nothing needs a paid plan. The code uses only Python's standard library.
 
-The council's page is asked at most once a day, on the first run of the day, whether it answers or not. Its bookings change rarely, so the later runs use the copy saved in `data/council.json`. This keeps the checker a light visitor to the council's website. A run started by hand with **show_sources** ticked asks again.
+The line at the top of the page, "Last checked", is the last time the council's page was read successfully. If a read fails, the line keeps the time of the last one that worked.
 
-The line at the top of the page, "Last checked", is the last time a run read the council's page successfully. If a run cannot read it, the line keeps the time of the last read that worked.
+### Reading the council's page from Sydney
+
+Since Fri 11 Dec 2026 the council's website turns away visits from outside Australia, and GitHub's computers are outside Australia. So the Daily check does not visit the council's page itself. It asks a small program that runs in Sydney, on [Supabase](https://supabase.com/)'s free plan. The project there is called `citizens-bark`.
+
+The program visits the council's page once a day at most: the first time it is asked on a day, whether the page answers or not. It keeps a copy and hands out the same one for the rest of that day, however often it is asked. This keeps it a light visitor to the council's website. It can visit only that one page, it gives its name there (`user_agent` in `config.toml`), and it refuses to run anywhere but in Sydney. The table `council_visits` in the project has a line for each day, with the time of the visit and the council's answer.
+
+Its code is in `supabase/functions/council-page/index.ts`, and the table is made by the file in `supabase/migrations/`. Both are a record: a change here does nothing until it is put on Supabase as well.
+
+Supabase pauses a free project that is hardly used for a week, and sends an email first. Every Daily check asks the program, which should be use enough. If the project is ever paused, open it on [Supabase](https://supabase.com/dashboard) and press **Resume project**.
+
+To switch it off, set `read = "by hand"` (see below), so that the Daily check stops asking, and pause the project on Supabase, so that nobody else can ask either.
 
 ### Booking times copied by hand
 
-Since Fri 11 Dec 2026 the council's website turns away requests from outside Australia, and GitHub's computers are outside Australia. So `read = "by hand"` under `[council]` in `config.toml` stops the daily check from asking the council's page at all. Instead, somebody opens the page about once a month (the council shows one month at a time), and the times in its table go into `council-by-hand.toml` as a new `[[copy]]`. The file explains how. The page and the alerts then treat those times like a read of the council's page, and "Last checked" is when that look was taken. The page adds "updated monthly" under the answer, and "How this works" says a change made in between may be missing.
+This is the fallback for when the council's page cannot be read. It was used on 22 December 2026, before the program in Sydney was there. With `read = "by hand"` under `[council]` in `config.toml`, the Daily check does not ask for the council's page at all. Instead, somebody opens the page about once a month (the council shows one month at a time), and the times in its table go into `council-by-hand.toml` as a new `[[copy]]`. The file explains how. The page and the alerts then treat those times like a read of the council's page, and "Last checked" is when that look was taken. The page adds "updated monthly" under the answer, and "How this works" says a change made in between may be missing.
 
 When the copied times are about to run out, an issue asks for the next month. Set `read = "automatic"` to go back to reading the page.
 
@@ -95,7 +105,7 @@ Go to **Actions**, choose **Daily check**, then press **Run workflow**. The `pos
 - `force`: post now, whatever the time. Use this to test the channel.
 - `never`: only rebuild the page
 
-Tick **show_sources** to print the council's raw table in the log. That helps when the booking times look wrong. Such a run asks the council's page even if it was already asked that day.
+Tick **show_sources** to print the council's raw table in the log. That helps when the booking times look wrong. It is the day's copy, so it is as old as "Last checked" says.
 
 ## When something goes wrong
 
@@ -103,7 +113,7 @@ The job watches itself. When there is a problem it opens an issue whose title st
 
 | Issue | What it means | What to do |
 | --- | --- | --- |
-| The council page cannot be read | The daily read failed two days in a row. | Open the council's page in a browser. If it looks normal, the layout of its table may have changed and the reader needs an update. |
+| The council page cannot be read | The daily read failed two days in a row. | Open the council's page in a browser. If it looks normal, see what the issue names as the problem. The [program in Sydney](#reading-the-councils-page-from-sydney) may be paused, the council's website may turn it away (403), or the layout of the table may have changed and the reader needs an update. Until it is fixed, the times can be [copied by hand](#booking-times-copied-by-hand). |
 | The council page is out of date | The page has not covered today for a week. | Nothing is broken. Posts use the usual pattern. Update `schedule.toml` if the pattern has changed. |
 | Copy the council's next month | The times copied by hand end within three days. | Open the council's page, take a screenshot of its table and add its times to `council-by-hand.toml`. |
 | The rain forecast cannot be read | Four checks in a row got no forecast. | Usually it fixes itself. Posts use the last forecast that loaded for up to 12 hours, then go out without the rain line. |
@@ -241,6 +251,13 @@ To change the password, change the secret and run **Alerts backend** again. With
 
 Until a channel is set, nothing is posted and the page leaves out its Telegram button.
 
+To make the program in Sydney again:
+
+1. Make a free project on [Supabase](https://supabase.com/dashboard) and choose **Sydney** as its region.
+2. In the project's SQL editor, run the file in `supabase/migrations/`.
+3. Under **Edge Functions**, make a function named `council-page` with the code in `supabase/functions/council-page/index.ts`.
+4. In `config.toml`, set `sydney_url` to the function's address with `?forceFunctionRegion=ap-southeast-2` after it, and `sydney_key` to the project's publishable key.
+
 ## If the page's address changes
 
 The QR code holds the page's address. If you rename the repository or move the page to your own domain:
@@ -264,6 +281,7 @@ The tests fail while the QR code or the backend's settings do not match the addr
 parkbot/
   cli.py        the command the job runs: python3 -m parkbot run
   fetch.py      fetches a page patiently, and can ask a site's other server when one does not answer
+  sydney.py     unpacks the council's page as the program in Sydney hands it over
   council.py    reads the council's monthly table from its HTML
   byhand.py     takes in the council's times copied by hand (council-by-hand.toml)
   pattern.py    the usual weekly pattern, learned from the council's data or from schedule.toml
@@ -287,6 +305,7 @@ notifications/  the alerts backend: the Telegram bot, the second timer and the v
   src/worker.js    connects them to Cloudflare: requests, the timer, the storage
   test/            its tests
   wrangler.jsonc   its settings on Cloudflare
+supabase/       the program in Sydney that reads the council's page once a day, and its table
 config.toml     settings
 schedule.toml   the usual weekly pattern
 data/           what the job remembers between runs (the job writes it)
@@ -336,7 +355,7 @@ The tools are pinned to exact versions in `notifications/package.json`. To move 
 
 ## Sources and credit
 
-- Booking times: [City of Yarra, Citizens Park](https://www.yarracity.vic.gov.au/things-to-do/parks-reserves-and-playgrounds/citizens-park). The checker reads the public page a few times a day.
+- Booking times: [City of Yarra, Citizens Park](https://www.yarracity.vic.gov.au/things-to-do/parks-reserves-and-playgrounds/citizens-park). The public page is read once a day.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/).
 
 Bookings can change and matches can run late, so the signs at the park always win.

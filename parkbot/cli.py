@@ -2,8 +2,9 @@
 
 One run does everything, in this order:
 
-1. read the council's page (keeping the last good copy if that fails), or,
-   while its times are copied by hand, take in the copies in council-by-hand.toml
+1. read the council's page, by way of the program in Sydney if there is one
+   (keeping the last good copy if that fails), or, while its times are copied by
+   hand, take in the copies in council-by-hand.toml
 2. get the rain forecast (falling back to the last one that loaded)
 3. work out today and the week ahead
 4. build the public page, with a picture for each of the Telegram bot's alerts
@@ -26,7 +27,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import byhand, council, fetch, message, picture, site, telegram, watchdog, weather
+from . import byhand, council, fetch, message, picture, site, sydney, telegram, watchdog, weather
 from .config import ConfigError, load as load_config
 from .pattern import ScheduleError, load_seasons
 from .status import long_date, plan_days, short_date
@@ -146,23 +147,34 @@ def run(options: argparse.Namespace, tools: Tools | None = None) -> int:
 
     # ---- 1. The council's page ----
     html: str | None = None
+    read_at = now  # when the council's page was really read
     council_problem = ""
     # The council's page is asked at most once a day: its bookings change rarely,
     # and asking it at every run made the checker a frequent visitor. A run that
     # is started by hand to show the sources asks again, so a read can still be
     # diagnosed on the day.
+    # The program in Sydney sees to that by itself: it visits the page once a day
+    # and then hands out the same copy. So every run asks it. A run that cannot
+    # reach it is made up for by the next one.
     skip_council = getattr(options, "skip_council", False)
-    asked_today = state.council_asked == today and not options.show_sources
+    from_sydney = bool(config.sydney_url) and not options.council_file
+    first_ask = state.council_asked != today
+    asked_today = not (first_ask or options.show_sources or from_sydney)
     # While the times are copied by hand (config.toml, council.read), the council's
-    # page is never asked: its website turns away the computers this runs on.
+    # page is never asked, not even from Sydney.
     by_hand = config.council_by_hand and not options.council_file
     if options.council_file:
         html = Path(options.council_file).read_text(encoding="utf-8", errors="replace")
     elif not options.offline and not skip_council and not asked_today and not by_hand:
         state.council_asked = today
         try:
-            html = tools.fetch(config.council_url, config.user_agent, accept="text/html,application/xhtml+xml")
-        except fetch.FetchError as error:
+            if from_sydney:
+                key = {"apikey": config.sydney_key}
+                answer = tools.fetch(config.sydney_url, config.user_agent, accept="application/json", headers=key)
+                html, read_at = sydney.unpack(answer, zone)
+            else:
+                html = tools.fetch(config.council_url, config.user_agent, accept="text/html,application/xhtml+xml")
+        except (fetch.FetchError, sydney.SydneyError) as error:
             council_problem = f"the page could not be fetched: {error}"
         except Exception as error:  # noqa: BLE001 - a surprise while fetching must not stop today's post
             trace()
@@ -177,7 +189,7 @@ def run(options: argparse.Namespace, tools: Tools | None = None) -> int:
                 say("::endgroup::" if on_github else "--- end ---")
         try:
             page = council.parse(html, today, zone)
-            store.update(page, today, now)
+            store.update(page, read_at.date(), read_at)
         except council.CouncilPageError as error:
             council_problem = f"the page loaded, but its booking table could not be read: {error}"
         except Exception as error:  # noqa: BLE001 - a surprise in the page must not stop today's post
@@ -215,7 +227,8 @@ def run(options: argparse.Namespace, tools: Tools | None = None) -> int:
         say(f"Council page: not checked ({why})")
         summary.append(f"- Council page: not checked ({why})")
     elif council_problem:
-        state.council_failures += 1
+        if first_ask:  # a failure counts for the whole day, however many runs meet it
+            state.council_failures += 1
         state.council_error = council_problem
         warn(f"Council page: {council_problem} ({state.council_failures} in a row)")
         summary.append(f"- Council page: **not read**, {council_problem}")
@@ -223,10 +236,11 @@ def run(options: argparse.Namespace, tools: Tools | None = None) -> int:
         state.council_failures = 0
         state.council_error = ""
         latest = store.latest_day
+        how = f"read from Sydney on {site.checked_text(config, store)}" if from_sydney else "read"
         covers = f"covers up to {long_date(latest)}" if latest else "no days found"
         updated = f", page updated {long_date(store.page_modified)}" if store.page_modified else ""
-        say(f"Council page: read, {covers}{updated}")
-        summary.append(f"- Council page: read, {covers}{updated}")
+        say(f"Council page: {how}, {covers}{updated}")
+        summary.append(f"- Council page: {how}, {covers}{updated}")
 
     # ---- 2. The rain forecast ----
     forecast: weather.Forecast | None = None

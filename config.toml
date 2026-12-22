@@ -19,12 +19,19 @@ lights_off = "22:00"
 url = "https://www.yarracity.vic.gov.au/things-to-do/parks-reserves-and-playgrounds/citizens-park"
 # How the checker introduces itself to the council's website.
 user_agent = "Mozilla/5.0 (compatible; CitizensParkAlerts/1.0; community dog-walker notice)"
-# How the booking times get here. "automatic": the daily check reads the
-# council's page itself. "by hand": it does not ask the council's page at all,
-# and the times come from council-by-hand.toml, copied from the council's page
-# about once a month. Since 11 Dec 2026 the council's website turns away
-# GitHub's computers, which are outside Australia, so the times are copied by hand.
-read = "by hand"
+# How the booking times get here. "automatic": from the council's page, read once
+# a day. "by hand": the daily check does not ask for that page, and the times come
+# from council-by-hand.toml, copied from the council's page about once a month.
+read = "automatic"
+# Since 11 Dec 2026 the council's website turns away visits from outside
+# Australia, and GitHub's computers are outside Australia. So a small program on
+# Supabase, in Sydney, reads the page, and the daily check asks that program (see
+# "Reading the council's page from Sydney" in the README). Leave the address
+# empty and the daily check asks the council's page itself.
+sydney_url = "https://lomtgprtfhvcsiitcgsp.supabase.co/functions/v1/council-page?forceFunctionRegion=ap-southeast-2"
+# The key that program asks for. It is no secret: Supabase makes it to be seen
+# in public. Never put a secret key here.
+sydney_key = "sb_publishable__2zqa-w7xgyMdeWG8tFu_w_YAqy8DVL"
 
 [telegram]
 # The public channel's link name: the part after "t.me/".

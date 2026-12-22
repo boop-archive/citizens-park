@@ -210,6 +210,12 @@ class FetchTest(NetworkTest):
         self.assertEqual(request.get_header("User-agent"), "ParkbotTests/1.0")
         self.assertEqual(request.get_header("Accept"), "text/html")
 
+    def test_an_extra_header_goes_along_with_the_usual_ones(self):
+        self.urlopen.return_value = FakeReply(b"{}")
+        fetch.get("https://program.example/page", "ParkbotTests/1.0", headers={"apikey": "a-public-key"})
+        self.assertEqual(self.request().get_header("Apikey"), "a-public-key")
+        self.assertEqual(self.request().get_header("User-agent"), "ParkbotTests/1.0")
+
     def test_unpacks_a_compressed_page(self):
         text = "Booked 4:15pm-7:30pm " * 50
         self.urlopen.return_value = FakeReply(gzip.compress(text.encode()), {"Content-Encoding": "gzip"})
