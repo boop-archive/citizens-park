@@ -2,7 +2,8 @@
 
 One run does everything, in this order:
 
-1. read the council's page (keeping the last good copy if that fails)
+1. read the council's page (keeping the last good copy if that fails), or,
+   while its times are copied by hand, take in the copies in council-by-hand.toml
 2. get the rain forecast (falling back to the last one that loaded)
 3. work out today and the week ahead
 4. build the public page, with a picture for each of the Telegram bot's alerts
@@ -25,7 +26,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import council, fetch, message, picture, site, telegram, watchdog, weather
+from . import byhand, council, fetch, message, picture, site, telegram, watchdog, weather
 from .config import ConfigError, load as load_config
 from .pattern import ScheduleError, load_seasons
 from .status import long_date, plan_days, short_date
@@ -152,9 +153,12 @@ def run(options: argparse.Namespace, tools: Tools | None = None) -> int:
     # diagnosed on the day.
     skip_council = getattr(options, "skip_council", False)
     asked_today = state.council_asked == today and not options.show_sources
+    # While the times are copied by hand (config.toml, council.read), the council's
+    # page is never asked: its website turns away the computers this runs on.
+    by_hand = config.council_by_hand and not options.council_file
     if options.council_file:
         html = Path(options.council_file).read_text(encoding="utf-8", errors="replace")
-    elif not options.offline and not skip_council and not asked_today:
+    elif not options.offline and not skip_council and not asked_today and not by_hand:
         state.council_asked = today
         try:
             html = tools.fetch(config.council_url, config.user_agent, accept="text/html,application/xhtml+xml")
@@ -184,7 +188,24 @@ def run(options: argparse.Namespace, tools: Tools | None = None) -> int:
                 warn(f"Council page: {warning}")
 
     council_problem = _one_line(council_problem)
-    if html is None and not council_problem:
+    if by_hand:
+        # Nothing was asked of the council's page, so nothing failed there.
+        state.council_failures = 0
+        state.council_error = ""
+        copies_file = getattr(options, "by_hand", None) or byhand.FILE
+        try:
+            byhand.take_in(byhand.load(copies_file, zone), store, zone)
+        except byhand.ByHandError as error:
+            problem = _one_line(str(error))
+            warn(f"Copied times: {problem}")
+            summary.append(f"- Copied times: **not read**, {problem}")
+        checked = site.checked_text(config, store)
+        latest = store.latest_day
+        words = f"times copied by hand in {copies_file}" + (f", last checked {checked}" if checked else "")
+        words += f", covering up to {long_date(latest)}" if latest else ""
+        say(f"Council page: not asked ({words})")
+        summary.append(f"- Council page: not asked ({words})")
+    elif html is None and not council_problem:
         if options.offline:
             why = "offline"
         elif skip_council:
@@ -293,7 +314,7 @@ def run(options: argparse.Namespace, tools: Tools | None = None) -> int:
                 summary.append(f"- Rain forecast: using the copy saved at {forecast.saved_at}")
 
     # ---- 3. Today and the week ahead ----
-    plans = plan_days(today, DAYS_AHEAD, store, seasons, config.day_start, config.lights_off)
+    plans = plan_days(today, DAYS_AHEAD, store, seasons, config.day_start, config.lights_off, config.council_by_hand)
     if plans[0].confirmed:
         state.uncovered_since = None
     elif state.uncovered_since is None:
@@ -506,6 +527,11 @@ def main(argv: list[str] | None = None) -> int:
         "--skip-council", action="store_true", help="do not ask the council's page; use the bookings saved in the data folder"
     )
     run_parser.add_argument("--council-file", help="read the council page from this HTML file instead of the web")
+    run_parser.add_argument(
+        "--by-hand",
+        default=byhand.FILE,
+        help=f"times copied by hand from the council's page, used while config.toml says read = \"by hand\" (default: {byhand.FILE})",
+    )
     run_parser.add_argument("--weather-file", help="read the forecast from this JSON file instead of the web")
     run_parser.add_argument("--show-sources", action="store_true", help="print the raw council tables and forecast, to diagnose a failed read")
     run_parser.set_defaults(handler=run)

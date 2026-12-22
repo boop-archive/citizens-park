@@ -141,6 +141,13 @@ class LiveViewTest(unittest.TestCase):
         self.assertIn('<p class="why">The council&#39;s page only goes up to 30 November.</p>', html)
         self.assertIn("<h1>Probably free until 4:15 PM</h1>", html)
 
+    def test_times_copied_by_hand_say_how_often_in_the_same_line(self):
+        data = self.friday()
+        data["council"]["byHand"] = True
+        html = self.draw(data, "2026-11-20T14:20")
+        self.assertIn('rel="noopener">From the council’s schedule, updated monthly</a></p>', html)
+        self.assertEqual(html.count("From the council"), 1)
+
     def test_an_address_that_is_not_https_is_never_made_a_link(self):
         data = self.friday()
         data["council"]["url"] = "javascript:alert(1)"

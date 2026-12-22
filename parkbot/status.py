@@ -23,6 +23,9 @@ from .timeparse import MINUTES_PER_DAY, Slot, merge
 
 # After this many days without a successful read, council data is called out as old.
 _FRESH_DAYS = 1
+# While the times are copied by hand (config.toml, council.read), somebody looks at the
+# council's page about once a month, so a copy is old only after a month and a bit.
+_FRESH_DAYS_BY_HAND = 35
 
 
 @dataclass(frozen=True)
@@ -92,8 +95,9 @@ def plan_day(
     today: date,
     day_start: int = 6 * 60,
     lights_off: int = 22 * 60,
+    by_hand: bool = False,
 ) -> DayPlan:
-    """Work out one day."""
+    """Work out one day. ``by_hand``: the council's times are copied by hand, about once a month."""
     closed, closed_slots, closure_text = _closure_for(day, store, day_start, lights_off)
     if closed:
         return DayPlan(day, (Slot(0, MINUTES_PER_DAY),), "council", True, closure_text, "From a notice on the council's page.")
@@ -101,7 +105,8 @@ def plan_day(
     entry = store.days.get(day)
     if entry is not None:
         note = "From the council's schedule."
-        stale = bool(store.last_read and (today - store.last_read).days > _FRESH_DAYS)
+        fresh_days = _FRESH_DAYS_BY_HAND if by_hand else _FRESH_DAYS
+        stale = bool(store.last_read and (today - store.last_read).days > fresh_days)
         if stale:
             note = f"From the council's schedule, last read on {short_date(store.last_read)}."
         label = entry.label or (closure_text if closed_slots else "")
@@ -143,8 +148,12 @@ def plan_days(
     seasons: list[Season],
     day_start: int = 6 * 60,
     lights_off: int = 22 * 60,
+    by_hand: bool = False,
 ) -> list[DayPlan]:
-    return [plan_day(first + timedelta(days=offset), store, seasons, first, day_start, lights_off) for offset in range(count)]
+    return [
+        plan_day(first + timedelta(days=offset), store, seasons, first, day_start, lights_off, by_hand)
+        for offset in range(count)
+    ]
 
 
 # --------------------------------------------------------------------------

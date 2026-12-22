@@ -1,0 +1,68 @@
+# Booking times copied by hand from the council's Citizens Park page.
+#
+# Since Fri 11 Dec 2026 the council's website turns away requests from outside
+# Australia, where GitHub's computers are, so the daily check cannot read it.
+# While config.toml says read = "by hand", the daily check does not ask the
+# council's page, and the times come from this file instead.
+#
+# About once a month (the council shows one month at a time), open the
+# council's page, look at its table and add what it shows as a new [[copy]]
+# at the end:
+#
+# - checked: when you looked at the council's page, with the time zone
+#   (+11:00 in summer, +10:00 in winter). The page shows it as "Last checked".
+# - [copy.days]: one line for every day the table shows, in the 24-hour clock.
+#     ["16:15-19:30"]       booked 4:15 to 7:30 PM
+#     ["10:00-12:00", "16:00-18:00"]   two bookings on one day
+#     []                    "No Bookings"
+#     "Maintenance"         any other words in the cell
+#   Leave out a day the table leaves blank.
+#
+# A newer copy replaces the days it shows. Older copies can stay as a record.
+# The page rebuilds a minute or two after the change is saved on GitHub.
+
+# The council's December 2026 table, from a screenshot taken on Tue 22 Dec.
+[[copy]]
+checked = 2026-12-22T16:46:00+11:00
+
+[copy.days]
+2026-12-01 = ["16:15-19:30"]  # Tue
+2026-12-02 = ["16:15-19:30"]  # Wed
+2026-12-03 = ["17:15-19:30"]  # Thu
+2026-12-04 = ["16:00-20:00"]  # Fri
+2026-12-05 = ["10:00-18:00"]  # Sat
+2026-12-06 = ["11:00-17:00"]  # Sun
+2026-12-07 = ["16:00-17:00"]  # Mon
+2026-12-08 = ["16:15-19:30"]  # Tue
+2026-12-09 = ["16:15-19:30"]  # Wed
+2026-12-10 = ["17:15-19:30"]  # Thu
+2026-12-11 = ["16:00-20:00"]  # Fri
+2026-12-12 = ["10:00-18:00"]  # Sat
+2026-12-13 = ["11:00-17:00"]  # Sun
+2026-12-14 = ["16:00-17:00"]  # Mon
+2026-12-15 = ["16:15-19:30"]  # Tue
+2026-12-16 = ["16:15-19:30"]  # Wed
+2026-12-17 = ["17:15-19:30"]  # Thu
+2026-12-18 = ["16:00-20:00"]  # Fri
+2026-12-19 = ["10:00-18:00"]  # Sat
+2026-12-20 = ["11:00-17:00"]  # Sun
+2026-12-21 = []  # Mon
+2026-12-22 = []  # Tue
+2026-12-23 = []  # Wed
+2026-12-24 = []  # Thu
+2026-12-25 = []  # Fri
+2026-12-26 = []  # Sat
+2026-12-27 = []  # Sun
+2026-12-28 = []  # Mon
+2026-12-29 = []  # Tue
+2026-12-30 = []  # Wed
+2026-12-31 = []  # Thu
+2027-01-01 = []  # Fri
+2027-01-02 = []  # Sat
+2027-01-03 = []  # Sun
+2027-01-04 = []  # Mon
+2027-01-05 = ["17:30-19:30"]  # Tue
+2027-01-06 = ["17:30-19:30"]  # Wed
+2027-01-07 = ["17:30-19:30"]  # Thu
+2027-01-08 = ["17:30-19:30"]  # Fri
+2027-01-09 = []  # Sat

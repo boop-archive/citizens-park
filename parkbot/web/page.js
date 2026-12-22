@@ -164,7 +164,11 @@
     var council = String((data.council && data.council.url) || "");
     if (!/^https:\/\//.test(council)) council = "";
     if (day.closed) return { sure: "yes", text: "From a notice on the council’s page", href: council, outside: true };
-    if (day.basis === "council") return { sure: "yes", text: "From the council’s schedule", href: council, outside: true };
+    if (day.basis === "council") {
+      // While the times are copied by hand, say how often, in the same quiet line.
+      var often = data.council && data.council.byHand ? ", updated monthly" : "";
+      return { sure: "yes", text: "From the council’s schedule" + often, href: council, outside: true };
+    }
     if (day.basis === "usual") return { sure: "no", text: "Usual pattern, not confirmed", href: "#how" };
     if (day.basis === "rough") return { sure: "no", text: "Rough guide only", href: "#how" };
     return null;
