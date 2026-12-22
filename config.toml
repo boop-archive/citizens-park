@@ -71,7 +71,7 @@ url = "https://citizensbark.com/"
 # Leave it empty to hide the button.
 tip_url = ""
 # Linked in the page footer as "How this page is made".
-repo_url = "https://github.com/tarasr-boop/citizens-park"
+repo_url = "https://github.com/boop-archive/citizens-park"
 # An email address for the "Please share feedback" button in "How this works".
 # Anyone can read it: on the page, and in this file. Leave it empty to hide the button.
 # This one forwards to a private mailbox (Cloudflare Email Routing).
