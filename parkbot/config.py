@@ -61,6 +61,8 @@ class Config:
     bot_weekend: int = 8 * 60
     # The channel has moved to the bot: it gets one last post pointing there, and nothing after.
     channel_retired: bool = False
+    # The council's times are copied by hand into council-by-hand.toml, and the daily check does not ask the council's page.
+    council_by_hand: bool = False
 
     @property
     def zone(self) -> ZoneInfo:
@@ -122,6 +124,14 @@ def _link_name(value: str, what: str) -> str:
     if name and not re.fullmatch(r"[A-Za-z0-9_]+", name):
         raise ConfigError(f"{what} should be a link name, such as CitizensParkBot, got {name!r}")
     return name
+
+
+def _how_read(value: object) -> bool:
+    """``council.read``: True for "by hand", False for "automatic"."""
+    words = " ".join(str(value).lower().replace("-", " ").replace("_", " ").split())
+    if words not in ("automatic", "by hand"):
+        raise ConfigError(f'council.read should be "automatic" or "by hand", got {value!r}')
+    return words == "by hand"
 
 
 def _on_the_hour(value: object, what: str) -> int:
@@ -224,6 +234,7 @@ def load(path: str | Path = "config.toml") -> Config:
             bot_weekday=_on_the_hour(bot.get("weekday", "16:00"), "bot.weekday"),
             bot_weekend=_on_the_hour(bot.get("weekend", "08:00"), "bot.weekend"),
             channel_retired=_yes_or_no(telegram.get("retired", False), "telegram.retired"),
+            council_by_hand=_how_read(council.get("read", "automatic")),
         )
     except KeyError as error:
         raise ConfigError(f"{path} is missing the setting {error}") from error

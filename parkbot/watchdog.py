@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from .config import Config
-from .status import long_date
+from .status import long_date, short_date
 from .store import CouncilStore, State
 
 PREFIX = "[watchdog] "
@@ -29,6 +29,9 @@ FAILED_RUNS = 4
 COUNCIL_FAILED_DAYS = 2
 # Days the council's page may lag behind before an issue points it out.
 LAG_DAYS = 7
+# While the times are copied by hand: when the copied times end in fewer days
+# than this, an issue asks for the next month to be copied.
+COPY_AHEAD_DAYS = 3
 
 
 @dataclass(frozen=True)
@@ -51,7 +54,25 @@ def alerts(state: State, store: CouncilStore, today: date, config: Config) -> li
     """Everything that currently deserves the owner's attention."""
     found: list[Alert] = []
 
-    if state.council_failures >= COUNCIL_FAILED_DAYS:
+    if config.council_by_hand:
+        latest = store.latest_day
+        if latest is None or (latest - today).days < COPY_AHEAD_DAYS:
+            ends = (
+                f"The booking times copied from the council's page go up to {short_date(latest)}."
+                if latest
+                else "No booking times have been copied from the council's page yet."
+            )
+            found.append(
+                Alert(
+                    "Copy the council's next month",
+                    f"{ends} After that the page and the alerts use the usual weekly pattern, and mark it \"usual\".\n\n"
+                    "What to do: open the council's page, take a screenshot of its table, and add its times to "
+                    "`council-by-hand.toml` as a new `[[copy]]` (the file says how).\n\n"
+                    f"Page: {config.council_url}\n\n"
+                    f"This issue closes by itself once the copied times reach at least {COPY_AHEAD_DAYS} days ahead.",
+                )
+            )
+    elif state.council_failures >= COUNCIL_FAILED_DAYS:
         found.append(
             Alert(
                 "The council page cannot be read",

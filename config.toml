@@ -19,6 +19,12 @@ lights_off = "22:00"
 url = "https://www.yarracity.vic.gov.au/things-to-do/parks-reserves-and-playgrounds/citizens-park"
 # How the checker introduces itself to the council's website.
 user_agent = "Mozilla/5.0 (compatible; CitizensParkAlerts/1.0; community dog-walker notice)"
+# How the booking times get here. "automatic": the daily check reads the
+# council's page itself. "by hand": it does not ask the council's page at all,
+# and the times come from council-by-hand.toml, copied from the council's page
+# about once a month. Since 11 Dec 2026 the council's website turns away
+# GitHub's computers, which are outside Australia, so the times are copied by hand.
+read = "by hand"
 
 [telegram]
 # The public channel's link name: the part after "t.me/".

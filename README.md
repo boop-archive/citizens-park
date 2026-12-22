@@ -40,7 +40,7 @@ A post with no warning comes straight from the council's page. A post carries a 
 
 A scheduled job on GitHub (the **Daily check** workflow) runs about a dozen times a day, from early morning to the evening. Each run:
 
-1. reads the booking table on the [council's Citizens Park page](https://www.yarracity.vic.gov.au/things-to-do/parks-reserves-and-playgrounds/citizens-park), on the first run of the day only (see below)
+1. reads the booking table on the [council's Citizens Park page](https://www.yarracity.vic.gov.au/things-to-do/parks-reserves-and-playgrounds/citizens-park), on the first run of the day only (see below), or, while the times are [copied by hand](#booking-times-copied-by-hand), takes them from `council-by-hand.toml`
 2. gets the rain forecast from [Open-Meteo](https://open-meteo.com/)
 3. works out today and the next seven days
 4. rebuilds the web page, with a picture for each of the Telegram bot's alerts, and publishes it with GitHub Pages
@@ -52,6 +52,12 @@ Nothing needs a server, a database or a paid plan. The code uses only Python's s
 The council's page is asked at most once a day, on the first run of the day, whether it answers or not. Its bookings change rarely, so the later runs use the copy saved in `data/council.json`. This keeps the checker a light visitor to the council's website. A run started by hand with **show_sources** ticked asks again.
 
 The line at the top of the page, "Last checked", is the last time a run read the council's page successfully. If a run cannot read it, the line keeps the time of the last read that worked.
+
+### Booking times copied by hand
+
+Since Fri 11 Dec 2026 the council's website turns away requests from outside Australia, and GitHub's computers are outside Australia. So `read = "by hand"` under `[council]` in `config.toml` stops the daily check from asking the council's page at all. Instead, somebody opens the page about once a month (the council shows one month at a time), and the times in its table go into `council-by-hand.toml` as a new `[[copy]]`. The file explains how. The page and the alerts then treat those times like a read of the council's page, and "Last checked" is when that look was taken. The page adds "updated monthly" under the answer, and "How this works" says a change made in between may be missing.
+
+When the copied times are about to run out, an issue asks for the next month. Set `read = "automatic"` to go back to reading the page.
 
 It is built to keep going when something fails:
 
@@ -72,6 +78,7 @@ You can make all of these on GitHub: open the file, press the pencil icon, edit,
 | The hours on the page's timeline | `day_start` and `day_end` under `[park]` in `config.toml` |
 | The tip button | `tip_url` in `config.toml`. Paste your Ko-fi link. Leave it empty to hide the button. |
 | The feedback button in "How this works" | `feedback_email` under `[site]` in `config.toml`. It opens an email to that address, which anyone can then read on the page. Leave it empty to hide the button. |
+| The booking times, while they are copied by hand | `council-by-hand.toml`: add the council's table as a new `[[copy]]` at the end. See [Booking times copied by hand](#booking-times-copied-by-hand). |
 | The usual weekly pattern | `schedule.toml`. It is only used on days the council's page does not cover. |
 | The times of the daily alert | `weekdays` and `weekends` under `[alerts]` in `config.toml`, the run times in `.github/workflows/daily.yml` (the post run is set for 20 minutes before the alert's time), and `CHECK_TIMES` in `notifications/wrangler.jsonc`. The tests say so if they no longer agree. |
 | The hours searched for the best window on a rainy day | `advice_from` and `advice_until` under `[telegram]` in `config.toml` |
@@ -98,6 +105,7 @@ The job watches itself. When there is a problem it opens an issue whose title st
 | --- | --- | --- |
 | The council page cannot be read | The daily read failed two days in a row. | Open the council's page in a browser. If it looks normal, the layout of its table may have changed and the reader needs an update. |
 | The council page is out of date | The page has not covered today for a week. | Nothing is broken. Posts use the usual pattern. Update `schedule.toml` if the pattern has changed. |
+| Copy the council's next month | The times copied by hand end within three days. | Open the council's page, take a screenshot of its table and add its times to `council-by-hand.toml`. |
 | The rain forecast cannot be read | Four checks in a row got no forecast. | Usually it fixes itself. Posts use the last forecast that loaded for up to 12 hours, then go out without the rain line. |
 | The Telegram post is not going out | Telegram refused the post. | The issue says why. See the list below. |
 
@@ -257,6 +265,7 @@ parkbot/
   cli.py        the command the job runs: python3 -m parkbot run
   fetch.py      fetches a page patiently, and can ask a site's other server when one does not answer
   council.py    reads the council's monthly table from its HTML
+  byhand.py     takes in the council's times copied by hand (council-by-hand.toml)
   pattern.py    the usual weekly pattern, learned from the council's data or from schedule.toml
   status.py     decides what to say about each day, and how sure it is
   weather.py    reads the Open-Meteo forecast and sums up the rain

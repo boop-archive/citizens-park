@@ -97,6 +97,8 @@ def page_data(config: Config, plans: list[DayPlan], forecast: Forecast | None, s
             "lastReadText": checked_text(config, store) or None,
             "pageModified": store.page_modified.isoformat() if store.page_modified else None,
             "latestDay": store.latest_day.isoformat() if store.latest_day else None,
+            # The times are copied from the council's page by hand, about once a month.
+            "byHand": config.council_by_hand,
         },
         "days": days,
     }
@@ -213,6 +215,19 @@ def _alert_paragraph(config: Config) -> str:
     return f"      <p>{' '.join(parts)}</p>"
 
 
+def _checking(config: Config) -> str:
+    """The line in "How this works" on how often the council's page is looked at, and what "Last checked" means."""
+    if config.council_by_hand:
+        return (
+            "      <p>The times are copied from the council's page by hand, about once a month, so a change the council "
+            'makes in between may be missing. "Last checked" at the top is when that was last done.</p>'
+        )
+    return (
+        "      <p>This page reads the council's page several times a day, from early morning to the evening. "
+        '"Last checked" at the top is the last time that worked.</p>'
+    )
+
+
 def _feedback(config: Config) -> str:
     """A button at the end of "How this works" that opens an email to whoever runs the page. Left out while no address is set."""
     if not config.feedback_email:
@@ -324,6 +339,7 @@ def build(
             "lights_off": escape(clock(config.lights_off)),
             "brand": _brand(config),
             "alert_paragraph": _alert_paragraph(config),
+            "checking": _checking(config),
             "repo_link": (
                 f' <a href="{escape(config.repo_url)}" rel="noopener">How this page is made</a>.' if config.repo_url else ""
             ),
