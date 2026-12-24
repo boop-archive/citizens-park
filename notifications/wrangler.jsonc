@@ -32,7 +32,7 @@
     "CHECK_REPOSITORY": "boop-archive/citizens-park",
     "CHECK_WORKFLOW": "daily.yml",
     "CHECK_BRANCH": "main",
-    "CHECK_TIMES": "06:17 07:40 08:10 08:45 11:47 14:47 15:40 16:10 16:45 17:47 19:47",
+    "CHECK_TIMES": "06:17 07:40 08:10 08:45 11:47 14:40 15:40 16:10 16:40 17:40 18:40 19:40 20:40",
     // The Telegram bot: its name for the park, and where Telegram brings what
     // people write to it (this backend's own address). People pick an hour
     // from BOT_FIRST to BOT_LAST, once for weekdays and once for weekends; a

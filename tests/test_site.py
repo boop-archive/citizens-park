@@ -77,16 +77,16 @@ class BuildTest(unittest.TestCase):
     def test_page_reads_sensibly_before_the_script_runs(self):
         page = self.build()
         self.assertIn("<h1>Usually booked 4 to 8 PM today</h1>", page)
-        self.assertIn('<p class="kicker">Last checked Fri 20 Nov, 2:45 PM</p>', page)
+        self.assertIn('<p class="kicker">Schedule checked Fri 20 Nov, 2:45 PM</p>', page)
         self.assertIn("<strong>Sat 21 Nov</strong>: 10 AM to 6 PM", page)
 
     def test_last_checked_is_the_last_read_of_the_council_page_not_the_build(self):
-        # The page is built at 2:45 PM on Friday. What it calls "last checked" is the last
+        # The page is built at 2:45 PM on Friday. What it calls "schedule checked" is the last
         # time the council's page was actually read, however long ago that was.
         thursday = datetime(2026, 11, 19, 15, 55, tzinfo=MELBOURNE)
         page = self.build(store=october_store(thursday.date(), thursday))
-        self.assertIn('<p class="kicker">Last checked Thu 19 Nov, 3:55 PM</p>', page)
-        self.assertNotIn("Last checked Fri 20 Nov", page)
+        self.assertIn('<p class="kicker">Schedule checked Thu 19 Nov, 3:55 PM</p>', page)
+        self.assertNotIn("Schedule checked Fri 20 Nov", page)
         data = self.embedded_data(page)
         self.assertEqual(data["council"]["lastReadAt"], "2026-11-19T15:55+11:00")
         self.assertEqual(data["council"]["lastReadText"], "Thu 19 Nov, 3:55 PM")
@@ -101,16 +101,29 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(data["council"]["lastReadAt"], "2026-11-19T15:55+11:00")
         self.assertEqual(data["council"]["lastReadText"], "Thu 19 Nov, 3:55 PM")
 
+    def test_the_weather_has_a_check_time_of_its_own(self):
+        # Fetched on Thursday at 11:30 PM by the park's clock, as a machine in London tells it.
+        forecast = weather.parse(forecast_json(FRIDAY, 8))
+        forecast.read_at = datetime(2026, 11, 19, 12, 30, tzinfo=ZoneInfo("Europe/London"))
+        store = october_store(FRIDAY, afternoon(FRIDAY))
+        data = site.page_data(load_config(), plans_from(FRIDAY), forecast, store, afternoon(FRIDAY))
+        self.assertEqual(data["rainReadAt"], "2026-11-19T23:30+11:00")
+        self.assertEqual(data["rainReadText"], "Thu 19 Nov, 11:30 PM")
+        self.assertEqual(data["council"]["lastReadAt"], "2026-11-20T14:45+11:00")
+        # Without a forecast, the page does not claim a check of the weather.
+        data = site.page_data(load_config(), plans_from(FRIDAY), None, store, afternoon(FRIDAY))
+        self.assertEqual((data["rainReadAt"], data["rainReadText"]), (None, None))
+
     def test_last_checked_without_a_recorded_time_or_without_any_read(self):
         # Read before the time of a read was recorded: only the day is known.
         page = self.build(store=october_store(FRIDAY))
-        self.assertIn('<p class="kicker">Last checked Fri 20 Nov</p>', page)
+        self.assertIn('<p class="kicker">Schedule checked Fri 20 Nov</p>', page)
         data = self.embedded_data(page)
         self.assertIsNone(data["council"]["lastReadAt"])
         self.assertEqual(data["council"]["lastReadText"], "Fri 20 Nov")
         # Never read at all: the page does not claim a check that did not happen.
         page = self.build(store=CouncilStore())
-        self.assertNotIn('<p class="kicker">Last checked', page)
+        self.assertNotIn('<p class="kicker">Schedule checked', page)
         self.assertIn('<p class="kicker">Fri 20 Nov</p>', page)
         self.assertIsNone(self.embedded_data(page)["council"]["lastReadText"])
 
@@ -346,8 +359,8 @@ class BuildTest(unittest.TestCase):
     def test_building_twice_replaces_the_old_page(self):
         self.build(day=FRIDAY)
         page = self.build(day=FRIDAY + timedelta(days=1))
-        self.assertIn("Last checked Sat 21 Nov, 2:45 PM", page)
-        self.assertNotIn("Last checked Fri 20 Nov", page)
+        self.assertIn("Schedule checked Sat 21 Nov, 2:45 PM", page)
+        self.assertNotIn("Schedule checked Fri 20 Nov", page)
 
     def test_missing_assets_folder_does_not_stop_the_build(self):
         site.build(load_config(), plans_from(FRIDAY), None, october_store(FRIDAY), afternoon(FRIDAY), self.out, self.out / "nowhere")
@@ -401,9 +414,9 @@ class FallbackTest(unittest.TestCase):
 
     def test_the_line_at_the_top_says_when_the_council_page_was_last_read(self):
         plan = DayPlan(FRIDAY, (), "council")
-        self.assertIn('<p class="kicker">Last checked Thu 19 Nov, 3:55 PM</p>', site.fallback([plan], "Thu 19 Nov, 3:55 PM"))
+        self.assertIn('<p class="kicker">Schedule checked Thu 19 Nov, 3:55 PM</p>', site.fallback([plan], "Thu 19 Nov, 3:55 PM"))
         self.assertIn('<p class="kicker">Fri 20 Nov</p>', site.fallback([plan]))
-        self.assertIn("Last checked &lt;b&gt;", site.fallback([plan], "<b>"))
+        self.assertIn("Schedule checked &lt;b&gt;", site.fallback([plan], "<b>"))
 
     def test_week_list_marks_unconfirmed_days(self):
         plans = [

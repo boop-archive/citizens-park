@@ -56,6 +56,8 @@ class Forecast:
     # Set when this is an earlier forecast standing in for one that would not load:
     # the words to show people, such as "11:50 AM" or "9 PM yesterday".
     saved_at: str = ""
+    # When it was fetched from the weather service. The page shows it at the top.
+    read_at: datetime | None = None
 
 
 @dataclass(frozen=True)

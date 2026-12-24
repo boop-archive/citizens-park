@@ -30,22 +30,29 @@ on:
       timezone: "Australia/Melbourne"
     - cron: "47 11 * * *"
       timezone: "Australia/Melbourne"
-    # An hour before the weekday post, so that a recent forecast is saved in
-    # case the weather service does not answer the post run.
-    - cron: "47 14 * * *"
+    # From here on there is a run before every hour until 9 PM. Melbourne's
+    # weather changes quickly, so the rain forecast is checked more often in
+    # the afternoon and evening than in the morning. Like the post run, each is
+    # set for 20 minutes before the hour, so that the bot's alerts on the hour
+    # have a fresh forecast too. This one also saves a recent forecast in case
+    # the weather service does not answer the post run.
+    - cron: "40 14 * * *"
       timezone: "Australia/Melbourne"
     # The post run from Monday to Friday, and its two backups.
     - cron: "40 15 * * *"
       timezone: "Australia/Melbourne"
     - cron: "10 16 * * *"
       timezone: "Australia/Melbourne"
-    - cron: "45 16 * * *"
+    - cron: "40 16 * * *"
       timezone: "Australia/Melbourne"
-    # Two evening runs, so the rain forecast on the page stays fresh while the
-    # oval is in use.
-    - cron: "47 17 * * *"
+    # The evening.
+    - cron: "40 17 * * *"
       timezone: "Australia/Melbourne"
-    - cron: "47 19 * * *"
+    - cron: "40 18 * * *"
+      timezone: "Australia/Melbourne"
+    - cron: "40 19 * * *"
+      timezone: "Australia/Melbourne"
+    - cron: "40 20 * * *"
       timezone: "Australia/Melbourne"
     # Two safety nets in plain UTC, in case the time zone setting above ever
     # fails. The first is 8:50 AM during daylight saving time and 7:50 AM in

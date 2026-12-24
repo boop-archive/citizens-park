@@ -104,17 +104,29 @@
     return day.toISOString().slice(0, 10);
   }
 
-  // When the council's page was last read, which is not always when this page
-  // was built: if a read fails, the time of the last good one stays.
-  function checkedText(now) {
-    var council = data.council || {};
-    var at = /^(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)/.exec(council.lastReadAt || "");
+  // A moment in words: "at 1:47 PM" today, "yesterday at 1:47 PM", and further
+  // back the words that came with it: "on Fri 20 Nov at 1:47 PM".
+  function momentText(stamp, words, now) {
+    var at = /^(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)/.exec(stamp || "");
     if (at) {
-      var time = clock(Number(at[2]) * 60 + Number(at[3]));
-      if (at[1] === now.date) return "Last checked today at " + time;
-      if (at[1] === dayBefore(now.date)) return "Last checked yesterday at " + time;
+      var time = "at " + clock(Number(at[2]) * 60 + Number(at[3]));
+      if (at[1] === now.date) return time;
+      if (at[1] === dayBefore(now.date)) return "yesterday " + time;
     }
-    return council.lastReadText ? "Last checked " + council.lastReadText : "";
+    return words ? "on " + String(words).replace(", ", " at ") : "";
+  }
+
+  // When the council's schedule and the weather were last checked. Each has its
+  // own time, as the schedule is read once a day and the weather many times.
+  // If a check fails, the time of the last good one stays.
+  function checkedHtml(now) {
+    var council = data.council || {};
+    var schedule = esc(momentText(council.lastReadAt, council.lastReadText, now));
+    var weather = esc(momentText(data.rainReadAt, data.rainReadText, now));
+    // On a narrow phone the line breaks between the two, not inside one of them.
+    if (schedule && weather) return "<span>Schedule checked " + schedule + ",</span> <span>weather " + weather + "</span>";
+    if (schedule) return "Schedule checked " + schedule;
+    return weather ? "Weather checked " + weather : "";
   }
 
   // ---- The answer at the top ----
@@ -187,7 +199,7 @@
     var found = answer(day, now.minute);
     return (
       '<section class="hero" data-state="' + found.state + '">' +
-      '<p class="kicker">' + esc(checkedText(now) || day.name) + "</p>" +
+      '<p class="kicker">' + (checkedHtml(now) || esc(day.name)) + "</p>" +
       "<h1>" + esc(found.title) + "</h1>" +
       (found.sub ? '<p class="sub">' + esc(found.sub) + "</p>" : "") +
       (found.rule ? '<p class="rule">' + esc(found.rule) + "</p>" : "") +
@@ -479,7 +491,7 @@
       // Only the picture is drawn.
     } else if (index === -1) {
       html +=
-        '<section class="hero" data-state="unknown"><p class="kicker">' + esc(checkedText(now) || clock(now.minute)) + "</p>" +
+        '<section class="hero" data-state="unknown"><p class="kicker">' + (checkedHtml(now) || esc(clock(now.minute))) + "</p>" +
         "<h1>No information for today</h1>" +
         '<p class="sub">This page is out of date. Check the signs at the park or the council’s page.</p></section>';
       html += weekHtml(data.days.filter(function (day) { return day.date > now.date; }));

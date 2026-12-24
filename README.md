@@ -38,7 +38,7 @@ A post with no warning comes straight from the council's page. A post carries a 
 
 ## How it works
 
-A scheduled job on GitHub (the **Daily check** workflow) runs about a dozen times a day, from early morning to the evening. Each run:
+A scheduled job on GitHub (the **Daily check** workflow) runs 13 times a day: a few times in the morning, and before every hour from 3 PM to 9 PM, so that the rain forecast is fresh in the evening. Each run:
 
 1. takes the booking table from the [council's Citizens Park page](https://www.yarracity.vic.gov.au/things-to-do/parks-reserves-and-playgrounds/citizens-park), which a [small program in Sydney](#reading-the-councils-page-from-sydney) reads once a day
 2. gets the rain forecast from [Open-Meteo](https://open-meteo.com/)
@@ -49,7 +49,7 @@ A scheduled job on GitHub (the **Daily check** workflow) runs about a dozen time
 
 Nothing needs a paid plan. The code uses only Python's standard library.
 
-The line at the top of the page, "Last checked", is the last time the council's page was read successfully. If a read fails, the line keeps the time of the last one that worked.
+The line at the top of the page says when the council's schedule and the weather were last checked, such as "Schedule checked at 6:35 AM, weather at 5:55 PM". If a check fails, the line keeps the time of the last one that worked.
 
 ### Reading the council's page from Sydney
 
@@ -65,7 +65,7 @@ To switch it off, set `read = "by hand"` (see below), so that the Daily check st
 
 ### Booking times copied by hand
 
-This is the fallback for when the council's page cannot be read. It was used on 22 December 2026, before the program in Sydney was there. With `read = "by hand"` under `[council]` in `config.toml`, the Daily check does not ask for the council's page at all. Instead, somebody opens the page about once a month (the council shows one month at a time), and the times in its table go into `council-by-hand.toml` as a new `[[copy]]`. The file explains how. The page and the alerts then treat those times like a read of the council's page, and "Last checked" is when that look was taken. The page adds "updated monthly" under the answer, and "How this works" says a change made in between may be missing.
+This is the fallback for when the council's page cannot be read. It was used on 22 December 2026, before the program in Sydney was there. With `read = "by hand"` under `[council]` in `config.toml`, the Daily check does not ask for the council's page at all. Instead, somebody opens the page about once a month (the council shows one month at a time), and the times in its table go into `council-by-hand.toml` as a new `[[copy]]`. The file explains how. The page and the alerts then treat those times like a read of the council's page, and "Schedule checked" is when that look was taken. The page adds "updated monthly" under the answer, and "How this works" says a change made in between may be missing.
 
 When the copied times are about to run out, an issue asks for the next month. Set `read = "automatic"` to go back to reading the page.
 
@@ -105,7 +105,7 @@ Go to **Actions**, choose **Daily check**, then press **Run workflow**. The `pos
 - `force`: post now, whatever the time. Use this to test the channel.
 - `never`: only rebuild the page
 
-Tick **show_sources** to print the council's raw table in the log. That helps when the booking times look wrong. It is the day's copy, so it is as old as "Last checked" says.
+Tick **show_sources** to print the council's raw table in the log. That helps when the booking times look wrong. It is the day's copy, so it is as old as "Schedule checked" says.
 
 ## When something goes wrong
 
@@ -186,7 +186,7 @@ The chat stays tidy. It holds one message with the person's times ("Your alerts"
 
 The bot writes its own description, the words shown in an empty chat: "When is the Citizens Park oval booked, and is rain on the way? I'll send you an alert at a time you choose." If you write a different one with @BotFather, the bot leaves yours alone.
 
-The alert is a picture of the page's timeline, with two lines under it: the bookings for the rest of the day ("Booked 11 AM to 5 PM"), and the link to the page ("Press here for the week ahead and rain by the hour"). The first line is what a phone's notification shows. It has no icon and no park name, and it gives each booking still to come whole, from start to end, even one that is under way. The picture is the page's "Today" card, with a line at the alert's time and the rain by the hour, as the page looks at that moment, in its dark colours. The answer at the top of the page ("Booked until 5 PM", "Last checked ...") is left out, as the line under the picture says it. An alert with no picture is the words the channel used to post instead. They are written for their own time of day: at 8 AM they name every booking of the day, at 4 PM only what is left of it. An alert at 9 PM or later is about the next day, sent the evening before. Its picture is that day's timeline, headed "Tomorrow", with no line, as it has no "now" to speak of, and its words' heading says "tomorrow". Whether a person's weekday or weekend time counts follows the day the alert is about: a 9 PM alert on a Friday is about Saturday, so it goes to people whose weekend time is 9 PM.
+The alert is a picture of the page's timeline, with two lines under it: the bookings for the rest of the day ("Booked 11 AM to 5 PM"), and the link to the page ("Press here for the week ahead and rain by the hour"). The first line is what a phone's notification shows. It has no icon and no park name, and it gives each booking still to come whole, from start to end, even one that is under way. The picture is the page's "Today" card, with a line at the alert's time and the rain by the hour, as the page looks at that moment, in its dark colours. The answer at the top of the page ("Booked until 5 PM", "Schedule checked ...") is left out, as the line under the picture says it. An alert with no picture is the words the channel used to post instead. They are written for their own time of day: at 8 AM they name every booking of the day, at 4 PM only what is left of it. An alert at 9 PM or later is about the next day, sent the evening before. Its picture is that day's timeline, headed "Tomorrow", with no line, as it has no "now" to speak of, and its words' heading says "tomorrow". Whether a person's weekday or weekend time counts follows the day the alert is about: a 9 PM alert on a Friday is about Saturday, so it goes to people whose weekend time is 9 PM.
 
 How it works:
 

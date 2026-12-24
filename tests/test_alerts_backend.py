@@ -17,7 +17,7 @@ from datetime import date, datetime, time, timedelta
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from parkbot import config as config_module
+from parkbot import config as config_module, site
 from tests.helpers import ROOT
 
 BACKEND = ROOT / "notifications"
@@ -313,6 +313,20 @@ class SecondTimerTest(unittest.TestCase):
             with self.subTest(name):
                 at = self.config.alert_at(day)
                 self.assertTrue([minute for minute in due if at - 10 <= minute < at], f"no set time falls due in the ten minutes before the alert's time on {name}")
+
+    def test_the_weather_is_checked_before_every_hour_from_3_to_9_pm(self):
+        # Taras asked for more weather checks after 3 PM than before it (24 Dec 2026).
+        # "How this works" on the page tells people the same.
+        words = "The weather is checked about once an hour from 3 PM to 9 PM, and less often earlier in the day."
+        self.assertIn(words, site._checking(self.config))
+        if not self.set_times():
+            return  # switched off on purpose
+        due = [set_time + self.number("START_AFTER") for set_time in self.set_times()]
+        for hour in range(15, 22):
+            with self.subTest(hour=hour):
+                self.assertTrue([minute for minute in due if hour * 60 - 10 <= minute < hour * 60], "no check falls due in the ten minutes before this hour")
+        late = [minute for minute in due if minute >= 15 * 60 - 10]
+        self.assertGreater(len(late), len(due) - len(late))
 
     def test_set_times_are_far_enough_apart_for_one_check_to_finish(self):
         # A check is started a quarter of an hour after its set time. The one

@@ -305,7 +305,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(data["generated"], "2026-11-20T15:10+11:00")
         self.assertEqual(data["council"]["lastReadAt"], "2026-11-20T13:47+11:00")
         page = (Path(self._folder.name) / "site" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<p class="kicker">Last checked Fri 20 Nov, 1:47 PM</p>', page)
+        self.assertIn('<p class="kicker">Schedule checked Fri 20 Nov, 1:47 PM</p>', page)
 
         # A page that loads but cannot be understood is not a check either.
         self.world.council_html = "<html><body><h1>Just a moment...</h1></body></html>"
@@ -433,6 +433,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(self.world.state().weather_failures, 1)
         data = json.loads((Path(self._folder.name) / "site" / "data.json").read_text(encoding="utf-8"))
         self.assertEqual(data["rainFrom"], "11:50 AM")
+        self.assertEqual(data["rainReadAt"], "2026-11-20T11:50+11:00")  # the page names the check that worked
         self.assertEqual(data["days"][0]["rain"]["chance"], 80)
 
     def test_a_fresh_forecast_carries_no_such_note(self):
@@ -441,6 +442,7 @@ class RunTest(unittest.TestCase):
         self.assertNotIn("Forecast from", self.world.sent[0]["text"])
         data = json.loads((Path(self._folder.name) / "site" / "data.json").read_text(encoding="utf-8"))
         self.assertIsNone(data["rainFrom"])
+        self.assertEqual(data["rainReadAt"], "2026-11-20T14:45+11:00")
 
     def test_a_copy_from_last_night_says_so(self):
         self.world.forecast = forecast_json(date(2026, 11, 20), 8, chance=lambda day, hour: 90, mm=lambda day, hour: 0.5)

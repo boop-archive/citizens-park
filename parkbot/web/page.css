@@ -108,6 +108,8 @@ h2, small { font-size: inherit; }
 .hero[data-state="booked"], .hero[data-state="closed"] { --state: var(--booked); --state-bg: var(--booked-bg); }
 
 .kicker { font-size: var(--small); font-weight: 600; color: var(--muted); }
+/* Two check times in one line. On a narrow phone it breaks between the two. */
+.kicker span { display: inline-block; }
 .hero h1 {
   margin: 0.2rem 0 0.35rem;
   font-size: var(--answer);

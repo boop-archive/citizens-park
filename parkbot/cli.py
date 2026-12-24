@@ -287,6 +287,7 @@ def run(options: argparse.Namespace, tools: Tools | None = None) -> int:
             say(f"Forecast: {len(forecast_text)} characters, starts {forecast_text[:300]!r}")
         try:
             forecast = weather.parse(forecast_text)
+            forecast.read_at = now
         except weather.WeatherError as error:
             weather_problem = str(error)
         except Exception as error:  # noqa: BLE001 - the post goes out without rain rather than not at all
@@ -322,7 +323,7 @@ def run(options: argparse.Namespace, tools: Tools | None = None) -> int:
             except Exception:  # noqa: BLE001 - a bad copy is the same as no copy
                 forecast = None
             else:
-                taken = copy.fetched.astimezone(zone)
+                taken = forecast.read_at = copy.fetched.astimezone(zone)
                 forecast.saved_at = clock(taken.hour * 60 + taken.minute) + ("" if taken.date() == today else " yesterday")
                 say(f"Rain forecast: using the copy saved at {forecast.saved_at}")
                 summary.append(f"- Rain forecast: using the copy saved at {forecast.saved_at}")

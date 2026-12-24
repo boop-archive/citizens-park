@@ -86,24 +86,43 @@ class LiveViewTest(unittest.TestCase):
 
     def friday(self, **extra) -> dict:
         forecast = weather.parse(forecast_json(FRIDAY, 8, chance=lambda day, hour: 90 if day == FRIDAY and hour >= 12 else 10, mm=friday_rain))
+        forecast.read_at = at(FRIDAY, 13, 47)
         return self.data(at(FRIDAY, 13, 47), forecast=forecast, **extra)
 
     # ---- the answer at the top ----
 
-    def test_the_top_line_says_when_the_council_page_was_last_read(self):
-        data = self.friday()
-        self.assertIn('<p class="kicker">Last checked today at 1:47 PM</p>', self.draw(data, "2026-11-20T14:20"))
-        # It does not move with the clock: hours later it still names the same moment.
-        self.assertIn('<p class="kicker">Last checked today at 1:47 PM</p>', self.draw(data, "2026-11-20T20:05"))
-        self.assertIn('<p class="kicker">Last checked yesterday at 1:47 PM</p>', self.draw(data, "2026-11-21T08:00"))
-        self.assertIn('<p class="kicker">Last checked Fri 20 Nov, 1:47 PM</p>', self.draw(data, "2026-11-23T08:00"))
+    def checked(self, html: str) -> str:
+        """The line above the answer, as it reads."""
+        return re.sub("</?span>", "", re.search(r'<p class="kicker">(.*?)</p>', html).group(1))
+
+    def test_the_top_line_says_when_the_schedule_and_the_weather_were_checked(self):
+        # The council's page was read early in the morning, and the weather much later.
+        data = self.friday(store=november_store(at(FRIDAY, 6, 17)))
+        html = self.draw(data, "2026-11-20T14:20")
+        self.assertEqual(self.checked(html), "Schedule checked at 6:17 AM, weather at 1:47 PM")
+        # Each half stays whole, so on a narrow phone the line breaks between the two.
+        self.assertIn("<span>Schedule checked at 6:17 AM,</span> <span>weather at 1:47 PM</span>", html)
+        self.assertIn(".kicker span { display: inline-block; }", (site.WEB / "page.css").read_text(encoding="utf-8"))
+        for now, words in (
+            # It does not move with the clock: hours later it still names the same moments.
+            ("2026-11-20T20:05", "Schedule checked at 6:17 AM, weather at 1:47 PM"),
+            ("2026-11-21T08:00", "Schedule checked yesterday at 6:17 AM, weather yesterday at 1:47 PM"),
+            ("2026-11-23T08:00", "Schedule checked on Fri 20 Nov at 6:17 AM, weather on Fri 20 Nov at 1:47 PM"),
+        ):
+            with self.subTest(now=now):
+                self.assertEqual(self.checked(self.draw(data, now)), words)
 
     def test_a_failed_read_leaves_the_time_of_the_last_good_one(self):
         # Built on Friday morning, but the council's page was last read on Thursday afternoon.
         data = self.data(at(FRIDAY, 9, 15), store=november_store(at(FRIDAY - timedelta(days=1), 15, 55)))
         html = self.draw(data, "2026-11-20T09:20")
-        self.assertIn('<p class="kicker">Last checked yesterday at 3:55 PM</p>', html)
+        self.assertIn('<p class="kicker">Schedule checked yesterday at 3:55 PM</p>', html)
         self.assertNotIn("9:15", html)
+        # The weather keeps its own time beside it, whichever of the two is older.
+        forecast = weather.parse(forecast_json(FRIDAY, 8))
+        forecast.read_at = at(FRIDAY, 9, 15)
+        data = self.data(at(FRIDAY, 9, 15), store=november_store(at(FRIDAY - timedelta(days=1), 15, 55)), forecast=forecast)
+        self.assertEqual(self.checked(self.draw(data, "2026-11-20T09:20")), "Schedule checked yesterday at 3:55 PM, weather at 9:15 AM")
 
     def test_a_page_that_has_not_been_built_for_26_hours_says_so(self):
         data = self.data(at(FRIDAY, 9, 15))
@@ -116,8 +135,11 @@ class LiveViewTest(unittest.TestCase):
 
     def test_no_claim_of_a_check_that_never_happened(self):
         html = self.draw(self.data(at(FRIDAY, 9, 15), store=CouncilStore()), "2026-11-20T09:20")
-        self.assertNotIn("Last checked", html)
+        self.assertNotIn("checked", html)
         self.assertIn('<p class="kicker">Fri 20 Nov</p>', html)
+        # The weather was checked and the schedule never was: only the one is claimed.
+        html = self.draw(self.friday(store=CouncilStore()), "2026-11-20T14:20")
+        self.assertEqual(self.checked(html), "Weather checked at 1:47 PM")
 
     def test_the_source_is_a_quiet_link_and_is_named_once(self):
         html = self.draw(self.friday(), "2026-11-20T14:20")
@@ -351,7 +373,7 @@ class LiveViewTest(unittest.TestCase):
         # No answer at the top: the line under the picture says it.
         self.assertTrue(html.startswith('<section class="card"><h2>Today <span>Fri 20 Nov</span></h2>'))
         self.assertNotIn("hero", html)
-        self.assertNotIn("Last checked", html)
+        self.assertNotIn("checked", html)
         self.assertNotIn("<h1>", html)
         self.assertIn('<ul class="times"><li><span class="key booked"></span>Booked 4 to 8 PM</li></ul>', html)
         self.assertIn('<span class="now-line" style="left:70.36%" title="Now"></span>', html)
@@ -418,6 +440,7 @@ class LiveViewTest(unittest.TestCase):
         ]
         data = site.page_data(self.config, plans, None, october_store(FRIDAY, at(FRIDAY, 9)), at(FRIDAY, 9))
         data["rainFrom"] = nasty
+        data["rainReadText"] = nasty
         data["generatedText"] = nasty
         data["council"]["lastReadText"] = nasty
         for day in data["days"]:
@@ -443,7 +466,7 @@ class LiveViewTest(unittest.TestCase):
     def test_a_page_too_old_to_know_today_says_so(self):
         html = self.draw(self.friday(), "2026-12-25T12:00")
         self.assertIn("<h1>No information for today</h1>", html)
-        self.assertIn('<p class="kicker">Last checked Fri 20 Nov, 1:47 PM</p>', html)
+        self.assertEqual(self.checked(html), "Schedule checked on Fri 20 Nov at 1:47 PM, weather on Fri 20 Nov at 1:47 PM")
 
 
 if __name__ == "__main__":

@@ -44,7 +44,7 @@ def _read_at(config: Config, store: CouncilStore) -> datetime | None:
 
 
 def checked_text(config: Config, store: CouncilStore) -> str:
-    """When the council's page was last read, for the page's "Last checked" line.
+    """When the council's page was last read, for "Schedule checked" at the top of the page.
 
     ``Fri 20 Nov, 2:41 PM``, or only the day if the time was not recorded. Empty
     if the page has never been read.
@@ -58,6 +58,7 @@ def checked_text(config: Config, store: CouncilStore) -> str:
 def page_data(config: Config, plans: list[DayPlan], forecast: Forecast | None, store: CouncilStore, now: datetime) -> dict:
     """Everything the page's script needs."""
     read_at = _read_at(config, store)
+    rain_at = forecast.read_at.astimezone(config.zone) if forecast and forecast.read_at else None
     days = []
     for index, plan in enumerate(plans):
         rain = forecast.days.get(plan.day) if forecast else None
@@ -88,10 +89,13 @@ def page_data(config: Config, plans: list[DayPlan], forecast: Forecast | None, s
         "lightsOff": config.lights_off,
         # Set when the weather service did not answer and an earlier forecast stands in.
         "rainFrom": (forecast.saved_at or None) if forecast else None,
+        # When the forecast was fetched. The page shows it beside the time the schedule was read.
+        "rainReadAt": rain_at.isoformat(timespec="minutes") if rain_at else None,
+        "rainReadText": _stamp(rain_at) if rain_at else None,
         "council": {
             "url": config.council_url,
             "lastRead": store.last_read.isoformat() if store.last_read else None,
-            # The page shows this as "Last checked": the last time the council's page was
+            # The page shows this as "Schedule checked": the last time the council's page was
             # actually read, which is not always the time this page was built.
             "lastReadAt": read_at.isoformat(timespec="minutes") if read_at else None,
             "lastReadText": checked_text(config, store) or None,
@@ -139,7 +143,7 @@ def fallback(plans: list[DayPlan], checked: str = "") -> str:
         for plan in plans[1:8]
     )
     sub = today.label if today.closed and today.label else today.note
-    kicker = f"Last checked {checked}" if checked else short_date(today.day)
+    kicker = f"Schedule checked {checked}" if checked else short_date(today.day)
     return (
         f'    <section class="hero" data-state="{state}">\n'
         f'      <p class="kicker">{escape(kicker)}</p>\n'
@@ -216,16 +220,16 @@ def _alert_paragraph(config: Config) -> str:
 
 
 def _checking(config: Config) -> str:
-    """The line in "How this works" on how often the council's page is looked at, and what "Last checked" means."""
+    """The lines in "How this works" on how often the schedule and the weather are checked."""
+    schedule = "This page reads the council's page once a day."
     if config.council_by_hand:
-        return (
-            "      <p>The times are copied from the council's page by hand, about once a month, so a change the council "
-            'makes in between may be missing. "Last checked" at the top is when that was last done.</p>'
+        schedule = (
+            "The times are copied from the council's page by hand, about once a month, so a change the council "
+            "makes in between may be missing."
         )
-    return (
-        "      <p>This page reads the council's page once a day. "
-        '"Last checked" at the top is the last time that worked.</p>'
-    )
+    # The run times in daily.yml make this true, and a test holds them to it.
+    weather = "The weather is checked about once an hour from 3 PM to 9 PM, and less often earlier in the day."
+    return f"      <p>{schedule} {weather} The line at the top shows when each last worked.</p>"
 
 
 def _feedback(config: Config) -> str:
