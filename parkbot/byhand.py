@@ -9,7 +9,7 @@ and the times in its table go into ``council-by-hand.toml``. Each look is one
 
 The daily check takes in every copy that is not older than the last read it
 already has, oldest first, exactly as if it had read the council's page itself
-at that moment. So a newer copy replaces the days it shows, and "Schedule checked"
+at that moment. So a newer copy replaces the days it shows, and the check time
 on the page is when somebody last looked.
 """
 

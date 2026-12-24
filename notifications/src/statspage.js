@@ -11,7 +11,7 @@ const LABELS = {
   "buttons:t.me": "Telegram button",
   "buttons:feedback": "Feedback button",
   "share:open": "Opened “Share this page”",
-  "share:copy": "“Copy the link” button",
+  "share:copy": "“Copy the link” button (until 24 Dec)",
   "how:open": "Opened “How this works”",
   "how:email": "“Please share feedback” button",
   "how:feedback": "Feedback button",

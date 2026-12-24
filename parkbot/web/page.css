@@ -108,8 +108,6 @@ h2, small { font-size: inherit; }
 .hero[data-state="booked"], .hero[data-state="closed"] { --state: var(--booked); --state-bg: var(--booked-bg); }
 
 .kicker { font-size: var(--small); font-weight: 600; color: var(--muted); }
-/* Two check times in one line. On a narrow phone it breaks between the two. */
-.kicker span { display: inline-block; }
 .hero h1 {
   margin: 0.2rem 0 0.35rem;
   font-size: var(--answer);
@@ -128,6 +126,8 @@ h2, small { font-size: inherit; }
 .source-row[data-sure="no"] { color: var(--maybe); }
 /* Room above and below the words, so that a finger finds the link. */
 .source-row a { display: inline-block; padding: 0.3rem 0; }
+/* The check time beside it. On a narrow phone the line breaks before the time, not inside it. */
+.source-row span { display: inline-block; }
 .hero .why { margin-top: 0.1rem; font-size: var(--small); color: var(--maybe); text-wrap: pretty; }
 
 .stale {
@@ -262,6 +262,8 @@ h2, small { font-size: inherit; }
 .rain .ticks { margin-top: 0; }
 .rain-caption { margin-top: 0.2rem; font-size: var(--small); color: var(--muted); }
 .rain-text + .rain-caption { margin-top: 0.3rem; }
+/* The check time, kept whole like the one under the answer. */
+.rain-caption span { display: inline-block; }
 
 .source { margin-top: 1rem; font-size: var(--small); color: var(--muted); text-wrap: pretty; }
 .source[data-sure="no"] { color: var(--maybe); }
@@ -357,11 +359,7 @@ h2, small { font-size: inherit; }
 .fold-body { padding: 0 1.2rem 1.2rem; }
 .fold-body p + p { margin-top: 0.7rem; }
 .fold-body .button { margin-top: 1rem; }
-.share-body { text-align: center; }
-.share-body .button { margin-top: 0; }
-.share-body img { display: block; width: min(14rem, 70%); height: auto; margin: 1rem auto 0; padding: 0.6rem; border-radius: 12px; background: #fff; }
-.share-body p { margin-top: 0.6rem; font-size: var(--small); }
-.share-address { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.share-body img { display: block; width: min(14rem, 70%); height: auto; margin: 0 auto; padding: 0.6rem; border-radius: 12px; background: #fff; }
 
 .foot { margin: 1.4rem 0.25rem 0; font-size: var(--small); color: var(--muted); }
 .foot p + p { margin-top: 0.55rem; }

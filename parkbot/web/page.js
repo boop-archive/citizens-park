@@ -116,17 +116,13 @@
     return words ? "on " + String(words).replace(", ", " at ") : "";
   }
 
-  // When the council's schedule and the weather were last checked. Each has its
-  // own time, as the schedule is read once a day and the weather many times.
-  // If a check fails, the time of the last good one stays.
-  function checkedHtml(now) {
+  // When the council's page was last read, to go after the words that name it:
+  // "(checked at 1:23 AM)". If a read fails, the time of the last good one
+  // stays. Empty if there never was one.
+  function checkedText(now) {
     var council = data.council || {};
-    var schedule = esc(momentText(council.lastReadAt, council.lastReadText, now));
-    var weather = esc(momentText(data.rainReadAt, data.rainReadText, now));
-    // On a narrow phone the line breaks between the two, not inside one of them.
-    if (schedule && weather) return "<span>Schedule checked " + schedule + ",</span> <span>weather " + weather + "</span>";
-    if (schedule) return "Schedule checked " + schedule;
-    return weather ? "Weather checked " + weather : "";
+    var when = momentText(council.lastReadAt, council.lastReadText, now);
+    return when ? "(checked " + when + ")" : "";
   }
 
   // ---- The answer at the top ----
@@ -187,24 +183,33 @@
   }
 
   // One quiet line under the answer. It is a link only when there is somewhere to lead.
-  function sourceHtml(day) {
+  // After the council's page comes the time it was last read, which is not part of the link.
+  function sourceHtml(day, now) {
     var from = source(day);
     if (!from) return "";
     var words = esc(from.text);
     if (from.href) words = '<a href="' + esc(from.href) + '"' + (from.outside ? ' rel="noopener"' : "") + ">" + words + "</a>";
+    var checked = from.outside ? checkedText(now) : "";
+    if (checked) words += " <span>" + esc(checked) + "</span>";
     return '<p class="source-row" data-sure="' + from.sure + '">' + words + "</p>";
+  }
+
+  // Why a day is not confirmed. These words name the council's page too, so the time goes here.
+  function whyHtml(day, now) {
+    if (!day.why) return "";
+    var checked = checkedText(now);
+    return '<p class="why">' + esc(day.why.replace(/\.$/, "") + (checked ? " " + checked : "") + ".") + "</p>";
   }
 
   function heroHtml(day, now) {
     var found = answer(day, now.minute);
     return (
       '<section class="hero" data-state="' + found.state + '">' +
-      '<p class="kicker">' + (checkedHtml(now) || esc(day.name)) + "</p>" +
       "<h1>" + esc(found.title) + "</h1>" +
       (found.sub ? '<p class="sub">' + esc(found.sub) + "</p>" : "") +
       (found.rule ? '<p class="rule">' + esc(found.rule) + "</p>" : "") +
-      sourceHtml(day) +
-      (day.why ? '<p class="why">' + esc(day.why) + "</p>" : "") +
+      sourceHtml(day, now) +
+      whyHtml(day, now) +
       "</section>"
     );
   }
@@ -316,16 +321,31 @@
     return mm >= 9.95 ? String(Math.round(mm)) : mm.toFixed(1);
   }
 
+  // The small line under the rain: what the numbers are, and when the weather was
+  // last checked. If a check fails, the time of the last good one stays. A
+  // picture gives no check time, only a warning when an earlier forecast stands in.
+  function rainCaption(chart, now, live) {
+    var parts = chart ? ["Rain each hour, in millimetres."] : [];
+    if (live) {
+      var when = momentText(data.rainReadAt, data.rainReadText, now);
+      if (when) parts.push("<span>Last checked " + esc(when) + "</span>");
+    } else if (data.rainFrom) {
+      parts.push("Forecast from " + esc(data.rainFrom) + ".");
+    }
+    return parts.length ? '<p class="rain-caption">' + parts.join(" ") + "</p>" : "";
+  }
+
   // The rain: a sentence, then the millimetres for each hour. In a picture
   // ("live" false) only the chart, as the alert says the rest in words, and
-  // nothing at all for a dry day. A minute of -1 is a day still to come.
-  function rainHtml(day, minute, live) {
+  // nothing at all for a dry day. Without "now" it is a day still to come.
+  function rainHtml(day, now, live) {
+    var minute = now ? now.minute : -1;
     if (!day.hours) {
       if (!live) return "";
       var total = day.rain ? day.rain.mm : null;
       if (total === null || total === undefined) return "";
       var words = total < 0.05 ? "No rain expected today." : "Rain today: " + (total < 0.75 ? "under 1" : "about " + Math.round(total)) + NBSP + "mm.";
-      return '<div class="rain"><p class="rain-text">' + esc(words) + "</p></div>";
+      return '<div class="rain"><p class="rain-text">' + esc(words) + "</p>" + rainCaption("", now, live) + "</div>";
     }
     var look = live ? outlook(day.hours, minute) : null;
     var nowHour = Math.floor(minute / 60);
@@ -361,14 +381,11 @@
         '<div class="ticks" aria-hidden="true">' + ticksHtml() + "</div>";
     }
     if (!live && !most) return "";
-    var caption = [];
-    if (most) caption.push("Rain each hour, in millimetres.");
-    if (data.rainFrom) caption.push("Forecast from " + data.rainFrom + ".");
     return (
       '<div class="rain">' +
       (look ? '<p class="rain-text">' + esc(look.text) + "</p>" : "") +
       chart +
-      (caption.length ? '<p class="rain-caption">' + esc(caption.join(" ")) + "</p>" : "") +
+      rainCaption(chart, now, live) +
       "</div>"
     );
   }
@@ -389,7 +406,7 @@
       '<div class="ticks" aria-hidden="true">' + ticksHtml() + "</div>" +
       "</div>" +
       '<ul class="times">' + timesHtml(day) + "</ul>" +
-      rainHtml(day, now ? now.minute : -1, !picture) +
+      rainHtml(day, now, !picture) +
       "</section>"
     );
   }
@@ -491,7 +508,7 @@
       // Only the picture is drawn.
     } else if (index === -1) {
       html +=
-        '<section class="hero" data-state="unknown"><p class="kicker">' + (checkedHtml(now) || esc(clock(now.minute))) + "</p>" +
+        '<section class="hero" data-state="unknown">' +
         "<h1>No information for today</h1>" +
         '<p class="sub">This page is out of date. Check the signs at the park or the council’s page.</p></section>';
       html += weekHtml(data.days.filter(function (day) { return day.date > now.date; }));
@@ -539,36 +556,6 @@
     var how = document.getElementById("how");
     if (link && how) how.open = true;
   });
-
-  var copy = document.getElementById("copy");
-  if (copy) {
-    var copyLabel = copy.textContent;
-    var copyTimer = null;
-    copy.addEventListener("click", function () {
-      var address = data.site || window.location.href;
-      var copied = function () {
-        copy.textContent = "Link copied";
-        clearTimeout(copyTimer);
-        copyTimer = setTimeout(function () {
-          copy.textContent = copyLabel;
-        }, 2500);
-      };
-      // If the link cannot be copied from here, show it so it can be copied by hand.
-      var byHand = function () {
-        var line = document.getElementById("address");
-        if (line) line.hidden = false;
-      };
-      var share = function () {
-        if (!navigator.share) return byHand();
-        navigator.share({ title: document.title, text: "Is the oval free for dogs right now?", url: address }).catch(byHand);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(address).then(copied, share);
-      } else {
-        share();
-      }
-    });
-  }
 
   // ---- Leftovers of the notifications this page once offered ----
   //
@@ -756,7 +743,7 @@
     shownAt = 0;
   }
 
-  // The part of the page a button or link is in, and what it is: "buttons:t.me", "share:copy", "how:open".
+  // The part of the page a button or link is in, and what it is: "buttons:t.me", "share:open", "how:email".
   var AREAS = [["nav.actions", "buttons"], ["#app", "status"], [".about", "about"], ["#share", "share"], ["#how", "how"], ["footer", "footer"]];
 
   function pressName(target) {

@@ -49,7 +49,7 @@ export const MOST_NEW_ROWS_A_DAY = 500;
 export const MOST_ROWS = 20000;
 // A visitor's row keeps the times of its last this-many visits.
 export const MOST_VISITS_KEPT = 100;
-// What a button's or link's name may look like: "buttons:t.me", "share:copy".
+// What a button's or link's name may look like: "buttons:t.me", "share:open".
 const NAME = /^[a-z0-9][a-z0-9.:_-]{0,63}$/;
 
 // The lists kept for each day, each a count by name.

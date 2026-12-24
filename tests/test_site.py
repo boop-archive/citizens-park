@@ -77,16 +77,18 @@ class BuildTest(unittest.TestCase):
     def test_page_reads_sensibly_before_the_script_runs(self):
         page = self.build()
         self.assertIn("<h1>Usually booked 4 to 8 PM today</h1>", page)
-        self.assertIn('<p class="kicker">Schedule checked Fri 20 Nov, 2:45 PM</p>', page)
+        self.assertIn('<p class="kicker">Fri 20 Nov</p>', page)
+        # The check time goes after the words that name the council's page, as in the live view.
+        self.assertIn("s page only goes up to 31 October (checked Fri 20 Nov, 2:45 PM).</p>", page)
         self.assertIn("<strong>Sat 21 Nov</strong>: 10 AM to 6 PM", page)
 
     def test_last_checked_is_the_last_read_of_the_council_page_not_the_build(self):
-        # The page is built at 2:45 PM on Friday. What it calls "schedule checked" is the last
+        # The page is built at 2:45 PM on Friday. The time it gives for the check is the last
         # time the council's page was actually read, however long ago that was.
         thursday = datetime(2026, 11, 19, 15, 55, tzinfo=MELBOURNE)
         page = self.build(store=october_store(thursday.date(), thursday))
-        self.assertIn('<p class="kicker">Schedule checked Thu 19 Nov, 3:55 PM</p>', page)
-        self.assertNotIn("Schedule checked Fri 20 Nov", page)
+        self.assertIn("(checked Thu 19 Nov, 3:55 PM).</p>", page)
+        self.assertNotIn("(checked Fri 20 Nov", page)
         data = self.embedded_data(page)
         self.assertEqual(data["council"]["lastReadAt"], "2026-11-19T15:55+11:00")
         self.assertEqual(data["council"]["lastReadText"], "Thu 19 Nov, 3:55 PM")
@@ -117,13 +119,13 @@ class BuildTest(unittest.TestCase):
     def test_last_checked_without_a_recorded_time_or_without_any_read(self):
         # Read before the time of a read was recorded: only the day is known.
         page = self.build(store=october_store(FRIDAY))
-        self.assertIn('<p class="kicker">Schedule checked Fri 20 Nov</p>', page)
+        self.assertIn("(checked Fri 20 Nov).</p>", page)
         data = self.embedded_data(page)
         self.assertIsNone(data["council"]["lastReadAt"])
         self.assertEqual(data["council"]["lastReadText"], "Fri 20 Nov")
         # Never read at all: the page does not claim a check that did not happen.
         page = self.build(store=CouncilStore())
-        self.assertNotIn('<p class="kicker">Schedule checked', page)
+        self.assertNotIn("(checked Fri 20 Nov", page)
         self.assertIn('<p class="kicker">Fri 20 Nov</p>', page)
         self.assertIsNone(self.embedded_data(page)["council"]["lastReadText"])
 
@@ -217,18 +219,17 @@ class BuildTest(unittest.TestCase):
         self.assertIn('<a class="button" href="https://ko-fi.com/example" rel="noopener">Leave a tip</a>', page)
         self.assertIn("Leave a tip", self.build(load_config(channel="", tip_url="https://ko-fi.com/example")))
 
-    def test_sharing_is_one_block_with_the_qr_code_and_a_copy_button(self):
+    def test_sharing_is_one_block_with_only_the_qr_code(self):
         page = self.build(load_config(channel=""))
         block = re.search(r'<details class="card fold" id="share">(.*?)</details>', page, re.DOTALL)
         self.assertIsNotNone(block, "the page should have its share block")
         inside = block.group(1)
         self.assertIn("<summary>Share this page</summary>", inside)
-        # The button first, and the code under it.
-        self.assertLess(inside.index('<button class="button" type="button" id="copy">Copy the link</button>'), inside.index('<img src="qr.svg"'))
-        # The address is there too, for a browser that will not copy it. It stays hidden until then.
-        self.assertIn('<p class="share-address" id="address" hidden>https://example.org/park/</p>', inside)
-        # Nothing else is said: a QR code needs no instructions.
-        self.assertEqual(re.findall(r"<p\b[^>]*>", inside), ['<p class="share-address" id="address" hidden>'])
+        self.assertIn('<img src="qr.svg"', inside)
+        # Nothing to press, as the "Copy the link" button was taken out on 24 December 2026,
+        # and nothing else is said: a QR code needs no instructions.
+        self.assertNotRegex(inside, r"<(button|a|p)\b")
+        self.assertNotIn("Copy the link", page)
         self.assertNotIn("Scan", page)
         self.assertEqual(page.count("Share this page"), 1)
         self.assertNotIn("poster", page.lower())
@@ -359,8 +360,8 @@ class BuildTest(unittest.TestCase):
     def test_building_twice_replaces_the_old_page(self):
         self.build(day=FRIDAY)
         page = self.build(day=FRIDAY + timedelta(days=1))
-        self.assertIn("Schedule checked Sat 21 Nov, 2:45 PM", page)
-        self.assertNotIn("Schedule checked Fri 20 Nov", page)
+        self.assertIn("(checked Sat 21 Nov, 2:45 PM).</p>", page)
+        self.assertNotIn("(checked Fri 20 Nov", page)
 
     def test_missing_assets_folder_does_not_stop_the_build(self):
         site.build(load_config(), plans_from(FRIDAY), None, october_store(FRIDAY), afternoon(FRIDAY), self.out, self.out / "nowhere")
@@ -412,11 +413,18 @@ class FallbackTest(unittest.TestCase):
         plan = DayPlan(FRIDAY, (), "council", closed=True, label="Turf works until 1 October.", note="From a notice on the council's page.")
         self.assertIn('<p class="sub">Turf works until 1 October.</p>', site.fallback([plan]))
 
-    def test_the_line_at_the_top_says_when_the_council_page_was_last_read(self):
-        plan = DayPlan(FRIDAY, (), "council")
-        self.assertIn('<p class="kicker">Schedule checked Thu 19 Nov, 3:55 PM</p>', site.fallback([plan], "Thu 19 Nov, 3:55 PM"))
-        self.assertIn('<p class="kicker">Fri 20 Nov</p>', site.fallback([plan]))
-        self.assertIn("Schedule checked &lt;b&gt;", site.fallback([plan], "<b>"))
+    def test_the_day_is_named_and_the_source_says_when_it_was_last_read(self):
+        def words(plan: DayPlan, checked: str = "") -> str:
+            return re.search(r'<p class="sub">(.*?)</p>', site.fallback([plan], checked)).group(1).replace("&#x27;", "'")
+
+        plan = DayPlan(FRIDAY, (), "council", note="From the council's schedule.")
+        self.assertIn('<p class="kicker">Fri 20 Nov</p>', site.fallback([plan], "Thu 19 Nov, 3:55 PM"))
+        self.assertEqual(words(plan, "Thu 19 Nov, 3:55 PM"), "From the council's schedule (checked Thu 19 Nov, 3:55 PM).")
+        self.assertEqual(words(plan), "From the council's schedule.")
+        self.assertEqual(words(plan, "<b>"), "From the council's schedule (checked &lt;b&gt;).")
+        # An old read is named by its day already, so it is not said twice.
+        old = DayPlan(FRIDAY, (), "council", note="From the council's schedule, last read on Mon 16 Nov.", stale=True)
+        self.assertEqual(words(old, "Mon 16 Nov, 3:55 PM"), "From the council's schedule, last read on Mon 16 Nov.")
 
     def test_week_list_marks_unconfirmed_days(self):
         plans = [
@@ -513,6 +521,9 @@ class QuietWordsTest(unittest.TestCase):
             with self.subTest(part=part):
                 self.assertNotIn(part, rules)
         self.assertNotIn(".pill", self.css)
+        # The check times are in the font of the line they are in. On a narrow phone the line breaks before them.
+        self.assertIn("\n.source-row span { display: inline-block; }\n", self.css)
+        self.assertIn("\n.rain-caption span { display: inline-block; }\n", self.css)
         # Links are underlined unless a rule says otherwise, and only the buttons say so.
         plain = re.findall(r"^([^{}\n]+)\{[^}]*text-decoration: none", self.css, flags=re.MULTILINE)
         self.assertEqual([name.strip() for name in plain], [".button"])

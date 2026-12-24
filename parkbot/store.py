@@ -64,7 +64,7 @@ class CouncilStore:
     closures: list[Closure] = field(default_factory=list)
     last_read: date | None = None  # the last day the page was read successfully
     # The moment of that read, in local time with its time zone. The public page shows it
-    # as "Schedule checked". None if the page was last read before this was recorded.
+    # under the answer. None if the page was last read before this was recorded.
     last_read_at: datetime | None = None
     page_modified: date | None = None  # the page's own "last updated" date
 

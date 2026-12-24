@@ -305,7 +305,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(data["generated"], "2026-11-20T15:10+11:00")
         self.assertEqual(data["council"]["lastReadAt"], "2026-11-20T13:47+11:00")
         page = (Path(self._folder.name) / "site" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<p class="kicker">Schedule checked Fri 20 Nov, 1:47 PM</p>', page)
+        self.assertIn("(checked Fri 20 Nov, 1:47 PM).</p>", page)
 
         # A page that loads but cannot be understood is not a check either.
         self.world.council_html = "<html><body><h1>Just a moment...</h1></body></html>"

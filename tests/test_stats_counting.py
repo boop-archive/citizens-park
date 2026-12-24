@@ -168,7 +168,7 @@ class CountingTest(unittest.TestCase):
         self.assertEqual(stays, [{"kind": "stay", "seconds": 42, "id": DEVICE}])
 
     def test_presses_are_named_by_where_they_are_and_what_they_are(self):
-        presses = ["telegram", "label", "instagram", "shareOpen", "copy", "feedback", "mail", "council", "odd", "plain"]
+        presses = ["telegram", "label", "instagram", "shareOpen", "feedback", "mail", "council", "odd", "plain"]
         result = self.run_page(stored={"lastVisit": "2026-11-20"}, presses=presses)
         names = [body["name"] for body in self.bodies(result)[1:]]
         self.assertEqual(
@@ -178,7 +178,6 @@ class CountingTest(unittest.TestCase):
                 "status:to-how",
                 "about:instagram.com",
                 "share:open",
-                "share:copy",
                 "how:feedback",
                 "how:email",
                 "footer:yarracity.vic.gov.au",

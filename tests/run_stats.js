@@ -63,7 +63,6 @@ const ELEMENTS = {
   instagram: () => chain([element("a", { attrs: { href: "https://www.instagram.com/gentle_woof" }, hostname: "www.instagram.com" }), element("section", { matches: [".about"] })]),
   shareOpen: () => chain([element("summary"), element("details", { id: "share" })]),
   shareClose: () => chain([element("summary"), element("details", { id: "share", open: true })]),
-  copy: () => chain([element("button", { id: "copy" }), element("div"), element("details", { id: "share", open: true })]),
   feedback: () => chain([element("a", { attrs: { href: "mailto:feedback@example.org", "data-stat": "feedback" } }), element("details", { id: "how", open: true })]),
   mail: () => chain([element("a", { attrs: { href: "mailto:feedback@example.org" } }), element("details", { id: "how", open: true })]),
   council: () => chain([element("a", { attrs: { href: "https://www.yarracity.vic.gov.au/park" }, hostname: "www.yarracity.vic.gov.au" }), element("footer")]),

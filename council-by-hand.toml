@@ -9,7 +9,7 @@
 # at the end:
 #
 # - checked: when you looked at the council's page, with the time zone
-#   (+11:00 in summer, +10:00 in winter). The page shows it as "Schedule checked".
+#   (+11:00 in summer, +10:00 in winter). The page shows it under the answer.
 # - [copy.days]: one line for every day the table shows, in the 24-hour clock.
 #     ["16:15-19:30"]       booked 4:15 to 7:30 PM
 #     ["10:00-12:00", "16:00-18:00"]   two bookings on one day
