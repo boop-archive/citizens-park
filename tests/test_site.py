@@ -78,22 +78,22 @@ class BuildTest(unittest.TestCase):
         page = self.build()
         self.assertIn("<h1>Usually booked 4 to 8 PM today</h1>", page)
         self.assertIn('<p class="kicker">Fri 20 Nov</p>', page)
-        # The check time goes after the words that name the council's page, as in the live view.
-        self.assertIn("s page only goes up to 31 October (checked Fri 20 Nov, 2:45 PM).</p>", page)
+        # The day of the check goes after the words that name the council's page, as in the live view.
+        self.assertIn("s page only goes up to 31 October (checked today).</p>", page)
         self.assertIn("<strong>Sat 21 Nov</strong>: 10 AM to 6 PM", page)
 
-    def test_last_checked_is_the_last_read_of_the_council_page_not_the_build(self):
-        # The page is built at 2:45 PM on Friday. The time it gives for the check is the last
-        # time the council's page was actually read, however long ago that was.
-        thursday = datetime(2026, 11, 19, 15, 55, tzinfo=MELBOURNE)
-        page = self.build(store=october_store(thursday.date(), thursday))
-        self.assertIn("(checked Thu 19 Nov, 3:55 PM).</p>", page)
-        self.assertNotIn("(checked Fri 20 Nov", page)
-        data = self.embedded_data(page)
-        self.assertEqual(data["council"]["lastReadAt"], "2026-11-19T15:55+11:00")
-        self.assertEqual(data["council"]["lastReadText"], "Thu 19 Nov, 3:55 PM")
-        self.assertEqual(data["council"]["lastRead"], "2026-11-19")
-        self.assertEqual(data["generated"], "2026-11-20T14:45+11:00")
+    def test_checked_is_the_last_read_of_the_council_page_not_the_build(self):
+        # The page is built on Friday. The day it gives for the check is the last day the
+        # council's page was actually read, however long ago that was.
+        for back, words in ((0, "checked today"), (1, "checked yesterday"), (2, "checked 2 days ago"), (12, "checked 12 days ago")):
+            with self.subTest(back=back):
+                read = datetime(2026, 11, 20, 13, 55, tzinfo=MELBOURNE) - timedelta(days=back)
+                page = self.build(store=october_store(read.date(), read))
+                self.assertIn(f"s page only goes up to 31 October ({words}).</p>", page)
+                data = self.embedded_data(page)
+                self.assertEqual(data["council"]["lastRead"], read.date().isoformat())
+                self.assertEqual(data["council"]["lastReadAt"], read.isoformat(timespec="minutes"))
+                self.assertEqual(data["generated"], "2026-11-20T14:45+11:00")
 
     def test_last_checked_is_given_in_the_parks_own_time(self):
         # Saved by a machine that keeps another clock: 4:55 AM in London is 3:55 PM in Melbourne.
@@ -101,7 +101,7 @@ class BuildTest(unittest.TestCase):
         store = october_store(date(2026, 11, 19), london)
         data = site.page_data(load_config(), plans_from(FRIDAY), None, store, afternoon(FRIDAY))
         self.assertEqual(data["council"]["lastReadAt"], "2026-11-19T15:55+11:00")
-        self.assertEqual(data["council"]["lastReadText"], "Thu 19 Nov, 3:55 PM")
+        self.assertEqual(site.checked_text(load_config(), store), "Thu 19 Nov, 3:55 PM")  # the words for the log
 
     def test_the_weather_has_a_check_time_of_its_own(self):
         # Fetched on Thursday at 11:30 PM by the park's clock, as a machine in London tells it.
@@ -119,15 +119,13 @@ class BuildTest(unittest.TestCase):
     def test_last_checked_without_a_recorded_time_or_without_any_read(self):
         # Read before the time of a read was recorded: only the day is known.
         page = self.build(store=october_store(FRIDAY))
-        self.assertIn("(checked Fri 20 Nov).</p>", page)
-        data = self.embedded_data(page)
-        self.assertIsNone(data["council"]["lastReadAt"])
-        self.assertEqual(data["council"]["lastReadText"], "Fri 20 Nov")
+        self.assertIn("(checked today).</p>", page)
+        self.assertIsNone(self.embedded_data(page)["council"]["lastReadAt"])
+        self.assertEqual(site.checked_text(load_config(), october_store(FRIDAY)), "Fri 20 Nov")
         # Never read at all: the page does not claim a check that did not happen.
         page = self.build(store=CouncilStore())
-        self.assertNotIn("(checked Fri 20 Nov", page)
-        self.assertIn('<p class="kicker">Fri 20 Nov</p>', page)
-        self.assertIsNone(self.embedded_data(page)["council"]["lastReadText"])
+        self.assertNotIn("(checked", re.search(r'<p class="sub">(.*?)</p>', page).group(1))
+        self.assertIsNone(self.embedded_data(page)["council"]["lastRead"])
 
     def test_page_says_it_is_unofficial_and_credits_its_sources(self):
         page = self.build()
@@ -360,8 +358,8 @@ class BuildTest(unittest.TestCase):
     def test_building_twice_replaces_the_old_page(self):
         self.build(day=FRIDAY)
         page = self.build(day=FRIDAY + timedelta(days=1))
-        self.assertIn("(checked Sat 21 Nov, 2:45 PM).</p>", page)
-        self.assertNotIn("(checked Fri 20 Nov", page)
+        self.assertIn('<p class="kicker">Sat 21 Nov</p>', page)
+        self.assertNotIn('<p class="kicker">Fri 20 Nov</p>', page)
 
     def test_missing_assets_folder_does_not_stop_the_build(self):
         site.build(load_config(), plans_from(FRIDAY), None, october_store(FRIDAY), afternoon(FRIDAY), self.out, self.out / "nowhere")
@@ -418,13 +416,12 @@ class FallbackTest(unittest.TestCase):
             return re.search(r'<p class="sub">(.*?)</p>', site.fallback([plan], checked)).group(1).replace("&#x27;", "'")
 
         plan = DayPlan(FRIDAY, (), "council", note="From the council's schedule.")
-        self.assertIn('<p class="kicker">Fri 20 Nov</p>', site.fallback([plan], "Thu 19 Nov, 3:55 PM"))
-        self.assertEqual(words(plan, "Thu 19 Nov, 3:55 PM"), "From the council's schedule (checked Thu 19 Nov, 3:55 PM).")
+        self.assertIn('<p class="kicker">Fri 20 Nov</p>', site.fallback([plan], "checked yesterday"))
+        self.assertEqual(words(plan, "checked yesterday"), "From the council's schedule (checked yesterday).")
         self.assertEqual(words(plan), "From the council's schedule.")
-        self.assertEqual(words(plan, "<b>"), "From the council's schedule (checked &lt;b&gt;).")
         # An old read is named by its day already, so it is not said twice.
         old = DayPlan(FRIDAY, (), "council", note="From the council's schedule, last read on Mon 16 Nov.", stale=True)
-        self.assertEqual(words(old, "Mon 16 Nov, 3:55 PM"), "From the council's schedule, last read on Mon 16 Nov.")
+        self.assertEqual(words(old, "checked 4 days ago"), "From the council's schedule, last read on Mon 16 Nov.")
 
     def test_week_list_marks_unconfirmed_days(self):
         plans = [

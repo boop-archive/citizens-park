@@ -13,7 +13,7 @@ import hashlib
 import json
 import re
 import shutil
-from datetime import datetime
+from datetime import date, datetime
 from html import escape
 from pathlib import Path
 from urllib.parse import quote, urlsplit
@@ -44,7 +44,7 @@ def _read_at(config: Config, store: CouncilStore) -> datetime | None:
 
 
 def checked_text(config: Config, store: CouncilStore) -> str:
-    """When the council's page was last read, for the check time under the answer.
+    """When the council's page was last read, for the daily check's log.
 
     ``Fri 20 Nov, 2:41 PM``, or only the day if the time was not recorded. Empty
     if the page has never been read.
@@ -53,6 +53,17 @@ def checked_text(config: Config, store: CouncilStore) -> str:
     if read_at:
         return _stamp(read_at)
     return short_date(store.last_read) if store.last_read else ""
+
+
+def _checked_ago(store: CouncilStore, today: date) -> str:
+    """``checked today``, ``checked yesterday`` or ``checked 2 days ago``: the last read of the council's page.
+
+    The page's script says it the same way. Empty if the page has never been read.
+    """
+    if not store.last_read:
+        return ""
+    days = (today - store.last_read).days
+    return "checked " + ("today" if days < 1 else "yesterday" if days == 1 else f"{days} days ago")
 
 
 def page_data(config: Config, plans: list[DayPlan], forecast: Forecast | None, store: CouncilStore, now: datetime) -> dict:
@@ -94,11 +105,10 @@ def page_data(config: Config, plans: list[DayPlan], forecast: Forecast | None, s
         "rainReadText": _stamp(rain_at) if rain_at else None,
         "council": {
             "url": config.council_url,
+            # The last day the council's page was actually read, which is not always the day this
+            # page was built. The page says how many days ago that was, and not the time.
             "lastRead": store.last_read.isoformat() if store.last_read else None,
-            # The page shows this under the answer: the last time the council's page was
-            # actually read, which is not always the time this page was built.
             "lastReadAt": read_at.isoformat(timespec="minutes") if read_at else None,
-            "lastReadText": checked_text(config, store) or None,
             "pageModified": store.page_modified.isoformat() if store.page_modified else None,
             "latestDay": store.latest_day.isoformat() if store.latest_day else None,
             # The times are copied from the council's page by hand, about once a month.
@@ -122,7 +132,7 @@ def _day_words(plan: DayPlan) -> str:
 def fallback(plans: list[DayPlan], checked: str = "") -> str:
     """The plain version of the page, shown until the script has run (or if it cannot).
 
-    ``checked`` is when the council's page was last read, such as ``Fri 20 Nov, 2:41 PM``.
+    ``checked`` is how long ago the council's page was last read, such as ``checked yesterday``.
     """
     today = plans[0]
     if today.closed:
@@ -144,9 +154,9 @@ def fallback(plans: list[DayPlan], checked: str = "") -> str:
     )
     sub = today.note
     if sub and checked and not today.stale:
-        # Every note ends by naming the council's page, so the time that page was read goes after it.
+        # Every note ends by naming the council's page, so this goes after it.
         # A stale note gives the day of the last read already.
-        sub = f"{sub.removesuffix('.')} (checked {checked})."
+        sub = f"{sub.removesuffix('.')} ({checked})."
     if today.closed and today.label:
         sub = today.label
     return (
@@ -355,7 +365,7 @@ def build(
             "feedback": _feedback(config),
             "about": _about(config),
             "actions": _actions(config),
-            "fallback": fallback(plans, checked_text(config, store)),
+            "fallback": fallback(plans, _checked_ago(store, plans[0].day)),
             "css": (WEB / "page.css").read_text(encoding="utf-8"),
             # No "<" may appear inside the data block, or words from outside could end it early.
             "data": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"),

@@ -99,34 +99,37 @@ class LiveViewTest(unittest.TestCase):
         """The small line under the rain, as it reads."""
         return re.sub("<[^>]*>", "", re.search(r'<p class="rain-caption">(.*?)</p>', html).group(1))
 
-    def test_each_check_time_is_beside_what_was_checked(self):
+    def test_each_check_is_beside_what_was_checked(self):
         # The council's page was read early in the morning, and the weather much later.
         data = self.friday(store=november_store(at(FRIDAY, 6, 17)))
         html = self.draw(data, "2026-11-20T14:20")
-        # After the link and not part of it.
-        self.assertIn(">From the council’s schedule</a> <span>(checked at 6:17 AM)</span></p>", html)
+        # The council's page is read once a day, so the day is enough. It goes after the link and is not part of it.
+        self.assertIn(">From the council’s schedule</a> <span>(checked today)</span></p>", html)
+        # The weather changes quickly, so it has its time.
         self.assertIn('<p class="rain-caption">Rain each hour, in millimetres. <span>Last checked at 1:47 PM</span></p>', html)
         # Nothing stands above the answer.
         self.assertIn('<section class="hero" data-state="free"><h1>Free until 4 PM</h1>', html)
         for now, schedule, rain in (
-            # The times do not move with the clock: hours later they still name the same moments.
-            ("2026-11-20T20:05", "(checked at 6:17 AM)", "Rain each hour, in millimetres. Last checked at 1:47 PM"),
-            # Saturday is dry, and on Monday only the day's total is known: the check time is there all the same.
-            ("2026-11-21T08:00", "(checked yesterday at 6:17 AM)", "Last checked yesterday at 1:47 PM"),
-            ("2026-11-23T08:00", "(checked on Fri 20 Nov at 6:17 AM)", "Last checked on Fri 20 Nov at 1:47 PM"),
+            # The weather's time does not move with the clock: hours later it still names the same moment.
+            ("2026-11-20T23:55", "(checked today)", "Rain each hour, in millimetres. Last checked at 1:47 PM"),
+            # The day changes at midnight. Saturday is dry, and from Sunday only the day's total is known:
+            # the weather's time is there all the same.
+            ("2026-11-21T00:05", "(checked yesterday)", "Last checked yesterday at 1:47 PM"),
+            ("2026-11-22T08:00", "(checked 2 days ago)", "Last checked on Fri 20 Nov at 1:47 PM"),
+            ("2026-11-23T08:00", "(checked 3 days ago)", "Last checked on Fri 20 Nov at 1:47 PM"),
         ):
             with self.subTest(now=now):
                 html = self.draw(data, now)
                 self.assertEqual(self.source_line(html), "From the council’s schedule " + schedule)
                 self.assertEqual(self.rain_caption(html), rain)
 
-    def test_a_failed_read_leaves_the_time_of_the_last_good_one(self):
+    def test_a_failed_read_leaves_the_day_of_the_last_good_one(self):
         # Built on Friday morning, but the council's page was last read on Thursday afternoon.
         forecast = weather.parse(forecast_json(FRIDAY, 8))
         forecast.read_at = at(FRIDAY, 9, 15)
         data = self.data(at(FRIDAY, 9, 15), store=november_store(at(FRIDAY - timedelta(days=1), 15, 55)), forecast=forecast)
         html = self.draw(data, "2026-11-20T09:20")
-        self.assertEqual(self.source_line(html), "From the council’s schedule (checked yesterday at 3:55 PM)")
+        self.assertEqual(self.source_line(html), "From the council’s schedule (checked yesterday)")
         # The weather keeps its own time, whichever of the two is older.
         self.assertEqual(self.rain_caption(html), "Last checked at 9:15 AM")
 
@@ -150,10 +153,10 @@ class LiveViewTest(unittest.TestCase):
 
     def test_the_source_is_a_quiet_link_and_is_named_once(self):
         html = self.draw(self.friday(), "2026-11-20T14:20")
-        # A line of plain words that is a link: no button, and no arrow after it. Only the check time follows it.
+        # A line of plain words that is a link: no button, and no arrow after it. Only the day of the check follows it.
         self.assertIn(
             '<p class="source-row" data-sure="yes">'
-            '<a href="https://council.example/parks/citizens-park" rel="noopener">From the council’s schedule</a> <span>(checked at 1:47 PM)</span></p>',
+            '<a href="https://council.example/parks/citizens-park" rel="noopener">From the council’s schedule</a> <span>(checked today)</span></p>',
             html,
         )
         self.assertNotIn("pill", html)
@@ -167,15 +170,15 @@ class LiveViewTest(unittest.TestCase):
         data = self.data(at(date(2026, 12, 2), 15, 12))
         html = self.draw(data, "2026-12-02T15:30")
         self.assertIn('<p class="source-row" data-sure="no"><a href="#how">Usual pattern, not confirmed</a></p>', html)
-        # The check time goes with the words that name the council's page.
-        self.assertIn('<p class="why">The council&#39;s page only goes up to 30 November (checked at 3:12 PM).</p>', html)
+        # The day of the check goes with the words that name the council's page.
+        self.assertIn('<p class="why">The council&#39;s page only goes up to 30 November (checked today).</p>', html)
         self.assertIn("<h1>Probably free until 4:15 PM</h1>", html)
 
     def test_times_copied_by_hand_say_how_often_in_the_same_line(self):
         data = self.friday()
         data["council"]["byHand"] = True
         html = self.draw(data, "2026-11-20T14:20")
-        self.assertIn('rel="noopener">From the council’s schedule, updated monthly</a> <span>(checked at 1:47 PM)</span></p>', html)
+        self.assertIn('rel="noopener">From the council’s schedule, updated monthly</a> <span>(checked today)</span></p>', html)
         self.assertEqual(html.count("From the council"), 1)
 
     def test_an_address_that_is_not_https_is_never_made_a_link(self):
@@ -183,7 +186,7 @@ class LiveViewTest(unittest.TestCase):
         data["council"]["url"] = "javascript:alert(1)"
         html = self.draw(data, "2026-11-20T14:20")
         self.assertNotIn("javascript:", html)
-        self.assertIn('<p class="source-row" data-sure="yes">From the council’s schedule <span>(checked at 1:47 PM)</span></p>', html)
+        self.assertIn('<p class="source-row" data-sure="yes">From the council’s schedule <span>(checked today)</span></p>', html)
 
     # ---- the one line that says how things stand ----
 
@@ -245,7 +248,7 @@ class LiveViewTest(unittest.TestCase):
         self.assertIn('data-state="closed"', closed)
         self.assertIn("<h1>Closed today</h1>", closed)
         self.assertIn('<p class="sub">Council notice: Turf works until 1 December.</p>', closed)
-        self.assertEqual(self.source_line(closed), "From a notice on the council’s page (checked at 9 AM)")
+        self.assertEqual(self.source_line(closed), "From a notice on the council’s page (checked today)")
         self.assertIn('<p class="sub">The council has closed the oval.</p>', self.one_day(DayPlan(FRIDAY, (Slot(0, 1440),), "council", closed=True), "2026-11-20T10:00"))
 
         listed = self.one_day(DayPlan(FRIDAY, (), "council", label="Maintenance"), "2026-11-20T10:00")
@@ -457,7 +460,7 @@ class LiveViewTest(unittest.TestCase):
         data["rainFrom"] = nasty
         data["rainReadText"] = nasty
         data["generatedText"] = nasty
-        data["council"]["lastReadText"] = nasty
+        data["council"]["lastRead"] = nasty
         for day in data["days"]:
             day["name"] = "Fri " + nasty
             day["rain"], day["hours"] = {"chance": 90, "mm": 2.0}, [[16, 90, 2.0]]

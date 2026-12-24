@@ -116,13 +116,14 @@
     return words ? "on " + String(words).replace(", ", " at ") : "";
   }
 
-  // When the council's page was last read, to go after the words that name it:
-  // "(checked at 1:23 AM)". If a read fails, the time of the last good one
-  // stays. Empty if there never was one.
+  // How long ago the council's page was last read, to go after the words that
+  // name it: "(checked today)", "(checked yesterday)", "(checked 2 days ago)".
+  // A read that fails does not count. Empty if there never was one.
   function checkedText(now) {
-    var council = data.council || {};
-    var when = momentText(council.lastReadAt, council.lastReadText, now);
-    return when ? "(checked " + when + ")" : "";
+    var read = data.council && data.council.lastRead;
+    var days = read ? Math.round((Date.parse(now.date) - Date.parse(read)) / (24 * 3600 * 1000)) : NaN;
+    if (isNaN(days)) return "";
+    return "(checked " + (days < 1 ? "today" : days === 1 ? "yesterday" : days + " days ago") + ")";
   }
 
   // ---- The answer at the top ----
@@ -183,7 +184,7 @@
   }
 
   // One quiet line under the answer. It is a link only when there is somewhere to lead.
-  // After the council's page comes the time it was last read, which is not part of the link.
+  // After the council's page comes how long ago it was read, which is not part of the link.
   function sourceHtml(day, now) {
     var from = source(day);
     if (!from) return "";
@@ -194,7 +195,7 @@
     return '<p class="source-row" data-sure="' + from.sure + '">' + words + "</p>";
   }
 
-  // Why a day is not confirmed. These words name the council's page too, so the time goes here.
+  // Why a day is not confirmed. These words name the council's page too, so the same goes here.
   function whyHtml(day, now) {
     if (!day.why) return "";
     var checked = checkedText(now);

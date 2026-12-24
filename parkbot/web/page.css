@@ -126,7 +126,7 @@ h2, small { font-size: inherit; }
 .source-row[data-sure="no"] { color: var(--maybe); }
 /* Room above and below the words, so that a finger finds the link. */
 .source-row a { display: inline-block; padding: 0.3rem 0; }
-/* The check time beside it. On a narrow phone the line breaks before the time, not inside it. */
+/* The day it was checked. On a narrow phone the line breaks before these words, not inside them. */
 .source-row span { display: inline-block; }
 .hero .why { margin-top: 0.1rem; font-size: var(--small); color: var(--maybe); text-wrap: pretty; }
 
@@ -262,7 +262,7 @@ h2, small { font-size: inherit; }
 .rain .ticks { margin-top: 0; }
 .rain-caption { margin-top: 0.2rem; font-size: var(--small); color: var(--muted); }
 .rain-text + .rain-caption { margin-top: 0.3rem; }
-/* The check time, kept whole like the one under the answer. */
+/* The check time. On a narrow phone the line breaks before it, not inside it. */
 .rain-caption span { display: inline-block; }
 
 .source { margin-top: 1rem; font-size: var(--small); color: var(--muted); text-wrap: pretty; }

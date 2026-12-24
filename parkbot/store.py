@@ -63,8 +63,8 @@ class CouncilStore:
     days: dict[date, DayEntry] = field(default_factory=dict)
     closures: list[Closure] = field(default_factory=list)
     last_read: date | None = None  # the last day the page was read successfully
-    # The moment of that read, in local time with its time zone. The public page shows it
-    # under the answer. None if the page was last read before this was recorded.
+    # The moment of that read, in local time with its time zone.
+    # None if the page was last read before this was recorded.
     last_read_at: datetime | None = None
     page_modified: date | None = None  # the page's own "last updated" date
 

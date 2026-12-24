@@ -49,7 +49,7 @@ A scheduled job on GitHub (the **Daily check** workflow) runs 13 times a day: a 
 
 Nothing needs a paid plan. The code uses only Python's standard library.
 
-The page says when each was last checked, beside what it is about: "From the council's schedule (checked at 1:23 AM)" under the answer, and "Last checked at 5:55 PM" under the rain. If a check fails, the time stays at the last one that worked.
+Under the answer, the page says how long ago the council's page was last read: "From the council's schedule (checked today)", then "(checked yesterday)", "(checked 2 days ago)" and so on. Under the rain, it gives the time of the last weather check, such as "Last checked at 5:55 PM". A check that fails does not count.
 
 ### Reading the council's page from Sydney
 
@@ -65,7 +65,7 @@ To switch it off, set `read = "by hand"` (see below), so that the Daily check st
 
 ### Booking times copied by hand
 
-This is the fallback for when the council's page cannot be read. It was used on 22 December 2026, before the program in Sydney was there. With `read = "by hand"` under `[council]` in `config.toml`, the Daily check does not ask for the council's page at all. Instead, somebody opens the page about once a month (the council shows one month at a time), and the times in its table go into `council-by-hand.toml` as a new `[[copy]]`. The file explains how. The page and the alerts then treat those times like a read of the council's page, and the check time under the answer is when that look was taken. The page adds "updated monthly" before it, and "How this works" says a change made in between may be missing.
+This is the fallback for when the council's page cannot be read. It was used on 22 December 2026, before the program in Sydney was there. With `read = "by hand"` under `[council]` in `config.toml`, the Daily check does not ask for the council's page at all. Instead, somebody opens the page about once a month (the council shows one month at a time), and the times in its table go into `council-by-hand.toml` as a new `[[copy]]`. The file explains how. The page and the alerts then treat those times like a read of the council's page, so "checked 2 days ago" under the answer counts from that look. The page adds "updated monthly" before it, and "How this works" says a change made in between may be missing.
 
 When the copied times are about to run out, an issue asks for the next month. Set `read = "automatic"` to go back to reading the page.
 
@@ -105,7 +105,7 @@ Go to **Actions**, choose **Daily check**, then press **Run workflow**. The `pos
 - `force`: post now, whatever the time. Use this to test the channel.
 - `never`: only rebuild the page
 
-Tick **show_sources** to print the council's raw table in the log. That helps when the booking times look wrong. It is the day's copy, so it is as old as the check time under the answer says.
+Tick **show_sources** to print the council's raw table in the log. That helps when the booking times look wrong. It is the day's copy, and the log says when that was read.
 
 ## When something goes wrong
 

@@ -293,7 +293,7 @@ class RunTest(unittest.TestCase):
         self.world.run("2026-11-20T13:47")
         council = self.page_data()["council"]
         self.assertEqual(council["lastReadAt"], "2026-11-20T13:47+11:00")
-        self.assertEqual(council["lastReadText"], "Fri 20 Nov, 1:47 PM")
+        self.assertEqual(council["lastRead"], "2026-11-20")
         saved = json.loads((Path(self._folder.name) / "data" / "council.json").read_text(encoding="utf-8"))
         self.assertEqual(saved["last_read_at"], "2026-11-20T13:47+11:00")
 
@@ -304,17 +304,19 @@ class RunTest(unittest.TestCase):
         data = self.page_data()
         self.assertEqual(data["generated"], "2026-11-20T15:10+11:00")
         self.assertEqual(data["council"]["lastReadAt"], "2026-11-20T13:47+11:00")
-        page = (Path(self._folder.name) / "site" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("(checked Fri 20 Nov, 1:47 PM).</p>", page)
+        page = Path(self._folder.name) / "site" / "index.html"
+        self.assertIn("(checked today).</p>", page.read_text(encoding="utf-8"))
 
         # A page that loads but cannot be understood is not a check either.
         self.world.council_html = "<html><body><h1>Just a moment...</h1></body></html>"
-        self.world.run("2026-11-20T15:45")
+        self.world.run("2026-11-21T06:17")
         self.assertEqual(self.page_data()["council"]["lastReadAt"], "2026-11-20T13:47+11:00")
+        self.assertIn("(checked yesterday).</p>", page.read_text(encoding="utf-8"))
 
         self.world.council_html = october_html()
-        self.world.run("2026-11-21T06:17")
-        self.assertEqual(self.page_data()["council"]["lastReadAt"], "2026-11-21T06:17+11:00")
+        self.world.run("2026-11-22T06:17")
+        self.assertEqual(self.page_data()["council"]["lastReadAt"], "2026-11-22T06:17+11:00")
+        self.assertIn("(checked today).</p>", page.read_text(encoding="utf-8"))
 
     def test_words_from_a_web_page_cannot_give_github_orders_through_the_log(self):
         # On GitHub, a log line that starts with "::" is a command. The raw table is printed
