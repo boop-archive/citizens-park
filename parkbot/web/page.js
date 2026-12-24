@@ -21,6 +21,8 @@
   var NBSP = String.fromCharCode(160);
   var LIKELY = 50;
   var SLIGHT = 20;
+  // During the day, the sentence about rain looks ahead to 10 PM. From 9 PM it
+  // is about all the hours left until midnight.
   var LAST_RAIN_HOUR = 21;
   // In the rain chart a full-height bar is at least this many millimetres in
   // one hour, so that a drizzle looks like a drizzle.
@@ -278,8 +280,9 @@
 
   function outlook(hours, minute) {
     var nowHour = Math.floor(minute / 60);
+    var lastHour = nowHour < LAST_RAIN_HOUR ? LAST_RAIN_HOUR : 23;
     var ahead = (hours || []).filter(function (hour) {
-      return hour[0] >= nowHour && hour[0] <= LAST_RAIN_HOUR && hour[1] !== null;
+      return hour[0] >= nowHour && hour[0] <= lastHour && hour[1] !== null;
     });
     if (!ahead.length) return { level: "unknown", text: "No rain forecast available." };
 

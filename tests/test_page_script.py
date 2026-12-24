@@ -339,6 +339,26 @@ class LiveViewTest(unittest.TestCase):
         )
         self.assertNotIn("rain-chart", html)
 
+    def test_late_in_the_evening_the_sentence_is_about_the_hours_left_until_midnight(self):
+        def sentence(clock: str, chances: dict[int, int]) -> str:
+            forecast = weather.parse(forecast_json(FRIDAY, 8, chance=lambda day, hour: chances.get(hour, 5) if day == FRIDAY else 5))
+            html = self.draw(self.data(at(FRIDAY, 20, 55), forecast=forecast), f"2026-11-20T{clock}")
+            return re.search(r'<p class="rain-text">(.*?)</p>', html).group(1)
+
+        for clock, chances, words in (
+            # Until 9 PM it looks ahead to 10 PM.
+            ("20:59", {21: 30, 22: 90}, "Slight chance of rain (30% around 9 PM)."),
+            ("21:00", {21: 30, 22: 90}, "Rain likely between 10 PM and 11 PM (up to 90%)."),
+            ("21:59", {22: 90, 23: 90}, "Rain likely from about 10 PM (up to 90%)."),
+            ("22:00", {22: 55, 23: 46}, "Rain likely until about 11 PM (up to 55%)."),
+            ("22:10", {22: 55, 23: 60}, "Rain likely for the rest of today (up to 60%)."),
+            # An hour that is over does not count.
+            ("23:59", {22: 90, 23: 46}, "Slight chance of rain (46% around 11 PM)."),
+            ("23:30", {22: 90}, "No rain expected for the rest of today."),
+        ):
+            with self.subTest(clock=clock, chances=chances):
+                self.assertEqual(sentence(clock, chances), words)
+
     def test_a_saved_forecast_says_when_it_is_from(self):
         # The weather service did not answer at 1:47 PM, and the copy from 12:59 PM stands in.
         data = self.friday()
