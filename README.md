@@ -85,6 +85,7 @@ You can make all of these on GitHub: open the file, press the pencil icon, edit,
 | The Telegram channel | `channel` in `config.toml`. Use the link name: the part after `t.me/`. With `retired = true` under it (as now), the channel gets one last post pointing to the bot and nothing after, and the page leaves it out. Set `retired = false` to bring the daily post back. |
 | The name shown at the top of the page | `name` under `[site]` in `config.toml` |
 | The "About me" block | `text`, `link` and `link_text` under `[about]` in `config.toml`. Leave `text` empty to hide the block. |
+| The yellow warning under the answer | `heading`, `text` and `until` under `[notice]` in `config.toml`. It goes away by itself after the day in `until`. To use it again, write new words and a new day. Leave `heading` empty to take it off the page at once. |
 | The hours on the page's timeline | `day_start` and `day_end` under `[park]` in `config.toml` |
 | The tip button | `tip_url` in `config.toml`. Paste your Ko-fi link. Leave it empty to hide the button. |
 | The feedback button in "How this works" | `feedback_email` under `[site]` in `config.toml`. It opens an email to that address, which anyone can then read on the page. Leave it empty to hide the button. |

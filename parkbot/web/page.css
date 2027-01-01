@@ -6,13 +6,13 @@
   --muted: #5a665c;
   --line: #dedbce;
   --free: #17693a;
-  --free-bg: #dcf1e0;
+  --free-bg: #b1debc;
   --free-bar: #9ed6ad;
   --booked: #a8231b;
   --booked-bg: #fce2de;
   --booked-bar: #d9483d;
   --maybe: #7a5200;
-  --maybe-bg: #f9ebc6;
+  --maybe-bg: #f5dfa8;
   --rain: #2a67ab;
   --button: #1c2a1e;
   --button-ink: #fffdf8;
@@ -106,6 +106,10 @@ h2, small { font-size: inherit; }
 }
 .hero[data-state="free"] { --state: var(--free); --state-bg: var(--free-bg); }
 .hero[data-state="booked"], .hero[data-state="closed"] { --state: var(--booked); --state-bg: var(--booked-bg); }
+/* By day the green block is darker than the red one, so the small words on it are darker too. */
+@media (prefers-color-scheme: light) {
+  .hero[data-state="free"] { --muted: #3b493e; --maybe: #5e3f00; }
+}
 
 .kicker { font-size: var(--small); font-weight: 600; color: var(--muted); }
 .hero h1 {
@@ -138,6 +142,16 @@ h2, small { font-size: inherit; }
   color: var(--maybe);
   font-weight: 600;
 }
+
+/* A soft warning under the answer. It is not red, as red on this page means "booked". */
+.notice {
+  margin-top: 0.85rem;
+  padding: 0.95rem 1.35rem 1rem;
+  border-radius: var(--radius);
+  background: var(--maybe-bg);
+}
+.notice h2 { font-weight: 750; color: var(--maybe); }
+.notice p { margin-top: 0.1rem; text-wrap: pretty; }
 
 /* ---- Cards ---- */
 

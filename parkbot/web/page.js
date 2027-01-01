@@ -217,6 +217,22 @@
     );
   }
 
+  // ---- A soft warning ----
+  //
+  // Words from whoever runs the page, such as an illness going around. They
+  // come right under the answer, as nothing stands above that.
+
+  function noticeHtml() {
+    var notice = data.notice;
+    if (!notice) return "";
+    return (
+      '<section class="notice">' +
+      "<h2>" + esc(notice.heading) + "</h2>" +
+      (notice.text ? "<p>" + esc(notice.text) + "</p>" : "") +
+      "</section>"
+    );
+  }
+
   // ---- Today ----
 
   function segments(day) {
@@ -517,7 +533,7 @@
         '<p class="sub">This page is out of date. Check the signs at the park or the council’s page.</p></section>';
       html += weekHtml(data.days.filter(function (day) { return day.date > now.date; }));
     } else {
-      html += heroHtml(data.days[index], now) + todayHtml(data.days[index], now) + weekHtml(data.days.slice(index + 1, index + 8));
+      html += heroHtml(data.days[index], now) + noticeHtml() + todayHtml(data.days[index], now) + weekHtml(data.days.slice(index + 1, index + 8));
     }
     if (html !== shown) {
       app.innerHTML = html;

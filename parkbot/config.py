@@ -67,6 +67,10 @@ class Config:
     # key it asks for. While the address is empty the daily check asks the council's page itself.
     sydney_url: str = ""
     sydney_key: str = ""
+    # A soft warning under the answer (the [notice] section). Left out while it has no heading, and after its last day.
+    notice_heading: str = ""
+    notice_text: str = ""
+    notice_until: date | None = None
 
     @property
     def zone(self) -> ZoneInfo:
@@ -146,6 +150,17 @@ def _public_key(value: object, what: str) -> str:
     return key
 
 
+def _day(value: object, what: str) -> date | None:
+    """A day, such as "2027-01-15", or None if it is empty."""
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise ConfigError(f"{what} should be a day, such as 2027-01-15, got {value!r}") from None
+
+
 def _on_the_hour(value: object, what: str) -> int:
     """A time on the hour, such as "16:00", as minutes after midnight."""
     minute = parse_hhmm(str(value))
@@ -167,6 +182,7 @@ def load(path: str | Path = "config.toml") -> Config:
         park, council, telegram, site = raw["park"], raw["council"], raw["telegram"], raw["site"]
         alerts = raw.get("alerts", {})  # optional
         about = raw.get("about", {})  # optional
+        notice = raw.get("notice", {})  # optional
         backend = raw.get("backend", {})  # optional
         bot = raw.get("bot", {})  # optional
         sections = (
@@ -176,6 +192,7 @@ def load(path: str | Path = "config.toml") -> Config:
             ("alerts", alerts),
             ("site", site),
             ("about", about),
+            ("notice", notice),
             ("backend", backend),
             ("bot", bot),
         )
@@ -249,6 +266,9 @@ def load(path: str | Path = "config.toml") -> Config:
             council_by_hand=_how_read(council.get("read", "automatic")),
             sydney_url=_web_address(str(council.get("sydney_url", "")), "council.sydney_url"),
             sydney_key=_public_key(council.get("sydney_key", ""), "council.sydney_key"),
+            notice_heading=str(notice.get("heading", "")).strip(),
+            notice_text=str(notice.get("text", "")).strip(),
+            notice_until=_day(notice.get("until", ""), "notice.until"),
         )
     except KeyError as error:
         raise ConfigError(f"{path} is missing the setting {error}") from error

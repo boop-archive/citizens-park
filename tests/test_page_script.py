@@ -142,6 +142,22 @@ class LiveViewTest(unittest.TestCase):
         self.assertIn(warning, self.draw(data, "2026-11-21T11:20"))
         self.assertIn(warning, self.draw(data, "2026-11-23T08:00"))
 
+    def test_a_soft_warning_stands_right_under_the_answer(self):
+        config = load_config(day_start=7 * 60, day_end=21 * 60, notice_heading="Gastro & dogs", notice_text="It <may> be about.")
+        data = self.friday(config=config)
+        html = self.draw(data, "2026-11-20T14:20")
+        # Nothing stands above the answer. The warning comes after it, and then the day.
+        self.assertTrue(html.startswith('<section class="hero"'), html[:80])
+        warning = '<section class="notice"><h2>Gastro &amp; dogs</h2><p>It &lt;may&gt; be about.</p></section>'
+        self.assertIn("</section>" + warning + '<section class="card"><h2>Today', html)
+        self.assertEqual(html.count('class="notice"'), 1)
+        # The heading is enough, with no empty paragraph under it.
+        short = self.draw(self.friday(config=load_config(notice_heading="Gastro")), "2026-11-20T14:20")
+        self.assertIn('<section class="notice"><h2>Gastro</h2></section>', short)
+        # The picture for an alert leaves it out. Without words there is no warning at all.
+        self.assertNotIn("notice", self.draw(data, "2026-11-20T14:20", "&card=2026-11-20"))
+        self.assertNotIn("notice", self.draw(self.friday(), "2026-11-20T14:20"))
+
     def test_no_claim_of_a_check_that_never_happened(self):
         html = self.draw(self.data(at(FRIDAY, 9, 15), store=CouncilStore()), "2026-11-20T09:20")
         self.assertNotIn("checked", html)

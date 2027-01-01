@@ -118,6 +118,22 @@ class ConfigTest(unittest.TestCase):
         with self.assertRaisesRegex(ConfigError, r"about should be a section that starts with a \[about\] line"):
             self.load('about = "Hello."\n' + GOOD)
 
+    def test_the_soft_warning_is_optional_and_can_have_a_last_day(self):
+        plain = self.load(GOOD)
+        self.assertEqual((plain.notice_heading, plain.notice_text, plain.notice_until), ("", "", None))
+
+        config = self.load(GOOD + '\n[notice]\nheading = " Gastro "\ntext = " It may be about. "\nuntil = "2026-11-30"\n')
+        self.assertEqual((config.notice_heading, config.notice_text), ("Gastro", "It may be about."))
+        self.assertEqual(config.notice_until, date(2026, 11, 30))
+        # The day can also be written without quotation marks. An empty one means no last day.
+        self.assertEqual(self.load(GOOD + "\n[notice]\nuntil = 2026-11-30\n").notice_until, date(2026, 11, 30))
+        self.assertIsNone(self.load(GOOD + '\n[notice]\ntext = "Hello."\nuntil = ""\n').notice_until)
+        for written in ("30 November", "2026-11-31", "30/11/2026"):
+            with self.subTest(written=written), self.assertRaisesRegex(ConfigError, "notice.until should be a day, such as 2027-01-15"):
+                self.load(GOOD + f'\n[notice]\ntext = "Hello."\nuntil = "{written}"\n')
+        with self.assertRaisesRegex(ConfigError, r"notice should be a section that starts with a \[notice\] line"):
+            self.load('notice = "Hello."\n' + GOOD)
+
     def test_the_feedback_address_is_optional_and_must_be_an_email_address(self):
         self.assertEqual(self.load(GOOD).feedback_email, "")
         config = self.changed('repo_url = "https://example.org/code"', 'repo_url = "https://example.org/code"\nfeedback_email = " hello+park@mail.example.org "')

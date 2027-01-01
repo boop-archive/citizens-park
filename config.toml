@@ -99,6 +99,15 @@ text = "Hi, I'm Sofia, a dog trainer. I work at the Lost Dogs' Home shelter, run
 link = "https://www.instagram.com/gentle_woof"
 link_text = "@gentle_woof on Instagram"
 
+[notice]
+# A soft yellow warning on the page, right under the answer, for example about
+# an illness going around. To use it again, write new words and a new last day.
+# Leave heading empty to take it off the page.
+heading = "Dog gastro may be going around"
+text = "Avoid shared water bowls, and keep sick dogs at home."
+# The last day it is shown. After that it goes away by itself.
+until = "2027-01-15"
+
 [backend]
 # The address of the alerts backend (the small Cloudflare program in the
 # notifications/ folder). It runs the Telegram bot and counts visits for the

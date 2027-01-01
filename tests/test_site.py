@@ -273,6 +273,38 @@ class BuildTest(unittest.TestCase):
         self.assertIn("<p>Hello.</p>", without_link)
         self.assertNotIn('<p class="about-link">', without_link)
 
+    def test_a_soft_warning_follows_the_answer_until_its_last_day(self):
+        def plain(page: str) -> str:
+            """The part the script replaces. The script itself, further down, names the warning too."""
+            return page[page.index('<div id="app">') : page.index('id="share"')]
+
+        page = self.build()
+        self.assertNotIn("notice", plain(page))
+        self.assertIsNone(self.embedded_data(page)["notice"])
+
+        words = {"notice_heading": "Gastro & dogs", "notice_text": "It <may> be about."}
+        page = self.build(load_config(**words, notice_until=FRIDAY))
+        self.assertEqual(self.embedded_data(page)["notice"], {"heading": "Gastro & dogs", "text": "It <may> be about."})
+        warning = (
+            '<section class="notice">\n      <h2>Gastro &amp; dogs</h2>\n      <p>It &lt;may&gt; be about.</p>\n'
+            "    </section>"
+        )
+        self.assertIn(warning, plain(page))
+        # Nothing stands above the answer. The week ahead comes after the warning.
+        self.assertLess(page.index('<section class="hero"'), page.index(warning))
+        self.assertLess(page.index(warning), page.index("<h2>The week ahead"))
+
+        # The day after its last day it is gone. With no last day it stays.
+        later = FRIDAY + timedelta(days=1)
+        page = self.build(load_config(**words, notice_until=FRIDAY), day=later)
+        self.assertNotIn("notice", plain(page))
+        self.assertIsNone(self.embedded_data(page)["notice"])
+        self.assertIn(warning, plain(self.build(load_config(**words), day=later)))
+        # The heading is enough, with no empty paragraph under it. Words without a heading are not a warning.
+        short = '<section class="notice">\n      <h2>Gastro</h2>\n    </section>'
+        self.assertIn(short, plain(self.build(load_config(notice_heading="Gastro"))))
+        self.assertNotIn("notice", plain(self.build(load_config(notice_text="Hello."))))
+
     def test_only_the_pages_own_script_may_run(self):
         page = self.build(load_config(site_name="Citizens Bark", about_text="Hello."))
         rules = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">', page)
@@ -340,6 +372,8 @@ class BuildTest(unittest.TestCase):
             about_text=nasty,
             about_link="https://example.org/me",
             about_link_text="<u>Me</u>",
+            notice_heading="<u>Me</u>",
+            notice_text=nasty,
         )
         page = self.build(config, plans)
         # Exactly two script blocks: the data and the page's own script.

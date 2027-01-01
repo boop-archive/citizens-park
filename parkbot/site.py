@@ -66,6 +66,13 @@ def _checked_ago(store: CouncilStore, today: date) -> str:
     return "checked " + ("today" if days < 1 else "yesterday" if days == 1 else f"{days} days ago")
 
 
+def _notice(config: Config, today: date) -> dict | None:
+    """The soft warning under the answer. None while it has no heading, and after its last day."""
+    if not config.notice_heading or (config.notice_until and today > config.notice_until):
+        return None
+    return {"heading": config.notice_heading, "text": config.notice_text}
+
+
 def page_data(config: Config, plans: list[DayPlan], forecast: Forecast | None, store: CouncilStore, now: datetime) -> dict:
     """Everything the page's script needs."""
     read_at = _read_at(config, store)
@@ -114,6 +121,7 @@ def page_data(config: Config, plans: list[DayPlan], forecast: Forecast | None, s
             # The times are copied from the council's page by hand, about once a month.
             "byHand": config.council_by_hand,
         },
+        "notice": _notice(config, now.date()),
         "days": days,
     }
 
@@ -129,10 +137,20 @@ def _day_words(plan: DayPlan) -> str:
     return plan.label or "No bookings"
 
 
-def fallback(plans: list[DayPlan], checked: str = "") -> str:
+def _notice_html(notice: dict | None) -> str:
+    """The soft warning in the plain version of the page. The page's script draws it the same way."""
+    if not notice:
+        return ""
+    heading = f"      <h2>{escape(notice['heading'])}</h2>\n"
+    text = f"      <p>{escape(notice['text'])}</p>\n" if notice["text"] else ""
+    return f'    <section class="notice">\n{heading}{text}    </section>\n'
+
+
+def fallback(plans: list[DayPlan], checked: str = "", notice: dict | None = None) -> str:
     """The plain version of the page, shown until the script has run (or if it cannot).
 
     ``checked`` is how long ago the council's page was last read, such as ``checked yesterday``.
+    ``notice`` is the soft warning, if there is one.
     """
     today = plans[0]
     if today.closed:
@@ -165,6 +183,7 @@ def fallback(plans: list[DayPlan], checked: str = "") -> str:
         f"      <h1>{escape(title)}</h1>\n"
         f'      <p class="sub">{escape(sub)}</p>\n'
         f"    </section>\n"
+        f"{_notice_html(notice)}"
         f'    <section class="card">\n'
         f"      <h2>The week ahead <span>booked times</span></h2>\n"
         f'      <ol class="plain-days">\n{rows}\n      </ol>\n'
@@ -365,7 +384,7 @@ def build(
             "feedback": _feedback(config),
             "about": _about(config),
             "actions": _actions(config),
-            "fallback": fallback(plans, _checked_ago(store, plans[0].day)),
+            "fallback": fallback(plans, _checked_ago(store, plans[0].day), data["notice"]),
             "css": (WEB / "page.css").read_text(encoding="utf-8"),
             # No "<" may appear inside the data block, or words from outside could end it early.
             "data": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"),
